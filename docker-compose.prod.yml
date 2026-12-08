@@ -1,0 +1,124 @@
+name: gm-coffee
+x-log: &log
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+x-backend: &backend
+  image: ${BACKEND_IMAGE:-gm-coffee-backend:local}
+  environment:
+    DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL for the deployment database}
+    BAKONG_MODE: mock
+    MOCK_SCENARIO: ${MOCK_SCENARIO:-pending}
+    FRONTEND_ORIGINS: https://${APP_HOST:?Set APP_HOST}
+    SECURE_COOKIES: "true"
+    STRIPE_MODE: sandbox
+    STRIPE_APP_ORIGIN: https://${APP_HOST}
+    STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+    STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
+    STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+    ADMIN_TOKEN: ${ADMIN_TOKEN:?Generate a deployment admin token}
+    UPLOAD_DIR: /var/lib/gm-coffee/uploads
+    MAX_IMAGE_SIZE_MB: "5"
+  logging: *log
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: coffee
+      POSTGRES_DB: coffee_demo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a deployment database password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U coffee -d coffee_demo"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+    mem_limit: 384m
+    logging: *log
+
+  migrate:
+    <<: *backend
+    profiles: [tools]
+    command: [alembic, upgrade, head]
+    healthcheck:
+      disable: true
+    networks: [data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    build:
+      context: .
+    volumes:
+      - uploads:/var/lib/gm-coffee/uploads
+    networks: [app, data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 350m
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-gm-coffee-frontend:local}
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
+    environment:
+      BAKONG_BACKEND_URL: http://backend:8001
+      BAKONG_ADMIN_TOKEN: ${ADMIN_TOKEN:?Generate a deployment admin token}
+      ADMIN_DASHBOARD_PASSWORD: ${ADMIN_DASHBOARD_PASSWORD:?Generate a deployment admin password}
+      ADMIN_SESSION_SECRET: ${ADMIN_SESSION_SECRET:?Generate a deployment session secret}
+      ADMIN_SECURE_COOKIE: "true"
+      ADMIN_APP_ORIGIN: https://${APP_HOST}
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [app]
+    restart: unless-stopped
+    mem_limit: 500m
+    security_opt: ["no-new-privileges:true"]
+    logging: *log
+
+  reverse-proxy:
+    image: caddy:2.10-alpine
+    environment:
+      APP_HOST: ${APP_HOST}
+      ACME_EMAIL: ${ACME_EMAIL:?Set your certificate contact email}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deployment/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [app]
+    depends_on:
+      frontend:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 160m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging: *log
+
+networks:
+  app:
+  data:
+    internal: true
+volumes:
+  pgdata:
+  uploads:
+  caddy_data:
+  caddy_config:

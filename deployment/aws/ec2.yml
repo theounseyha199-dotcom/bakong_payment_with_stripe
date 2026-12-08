@@ -1,0 +1,111 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: GM Coffee demo on one Ubuntu EC2 instance in an existing public subnet.
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  PublicSubnetId:
+    Type: AWS::EC2::Subnet::Id
+    Description: Existing subnet with an Internet Gateway route in the selected VPC.
+  InstanceType:
+    Type: String
+    Default: t3.small
+    AllowedValues: [t3.small, t3.micro]
+  UbuntuAmi:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/noble/stable/current/amd64/hvm/ebs-gp3/ami-id
+Resources:
+  PublicProxySecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: GM Coffee HTTP and HTTPS only; management uses SSM
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+      Tags:
+        - {Key: Project, Value: GM-Coffee}
+  SessionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Tags:
+        - {Key: Project, Value: GM-Coffee}
+  SessionProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref SessionRole]
+  InstanceTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        ImageId: !Ref UbuntuAmi
+        InstanceType: !Ref InstanceType
+        IamInstanceProfile:
+          Name: !Ref SessionProfile
+        MetadataOptions:
+          HttpEndpoint: enabled
+          HttpTokens: required
+          HttpPutResponseHopLimit: 1
+        CreditSpecification:
+          CpuCredits: standard
+        NetworkInterfaces:
+          - AssociatePublicIpAddress: true
+            DeviceIndex: 0
+            SubnetId: !Ref PublicSubnetId
+            Groups: [!Ref PublicProxySecurityGroup]
+        BlockDeviceMappings:
+          - DeviceName: /dev/sda1
+            Ebs:
+              Encrypted: true
+              VolumeType: gp3
+              VolumeSize: 20
+              DeleteOnTermination: false
+        TagSpecifications:
+          - ResourceType: instance
+            Tags:
+              - {Key: Project, Value: GM-Coffee}
+              - {Key: Environment, Value: Demo}
+              - {Key: ManagedBy, Value: CloudFormation}
+              - {Key: Purpose, Value: University-Project}
+          - ResourceType: volume
+            Tags:
+              - {Key: Project, Value: GM-Coffee}
+              - {Key: Environment, Value: Demo}
+        UserData:
+          Fn::Base64: |
+            #!/bin/bash
+            set -eu
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update
+            apt-get install -y docker.io docker-compose-v2 git ca-certificates unattended-upgrades
+            systemctl enable --now docker
+            systemctl enable --now apt-daily-upgrade.timer
+            install -d -m 0750 -o root -g root /opt/gm-coffee
+  Host:
+    Type: AWS::EC2::Instance
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref InstanceTemplate
+        Version: !GetAtt InstanceTemplate.LatestVersionNumber
+Outputs:
+  InstanceId:
+    Description: Target for Session Manager after SSM registration.
+    Value: !Ref Host
+  PublicIPv4:
+    Description: Auto-assigned address; recheck and update DNS after stop and start.
+    Value: !GetAtt Host.PublicIp
+  SecurityGroupId:
+    Description: Reverse proxy ingress group.
+    Value: !Ref PublicProxySecurityGroup
