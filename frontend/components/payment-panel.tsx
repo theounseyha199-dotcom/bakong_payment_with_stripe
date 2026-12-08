@@ -88,10 +88,10 @@ export function PaymentPanel({ id }: { id: string }) {
         <p lang="en" className="font-semibold tracking-wide text-primary">Bakong KHQR</p>
         <p className="my-2 amount text-3xl">{money(payment.amount, payment.currency)} <span className="text-base">{payment.currency}</span></p>
         <div role="status"><StatusBadge status={status} /></div>
-        {payment.mode === "mock" && <p className="mt-3 text-sm font-bold text-amber-800">MOCK PAYMENT</p>}
+        {payment.mode === "mock" && <p className="mt-3 text-sm font-bold text-warning">MOCK PAYMENT · ការទូទាត់សាកល្បង</p>}
         {activeQr && <>
           {!qrError && <Image unoptimized src={payment.qr_image_url} width={400} height={400} alt="Bakong KHQR សម្រាប់ការទូទាត់នេះ"
-            className="mx-auto mt-5 h-auto w-full max-w-[22rem] bg-white" onError={() => setQrError(true)} />}
+            className="mx-auto mt-5 h-auto w-full max-w-[22rem] rounded-lg bg-white p-3" onError={() => setQrError(true)} />}
           {qrError && <Notice>មិនអាចផ្ទុក KHQR។ សូមផ្ទុកទំព័រឡើងវិញ។</Notice>}
           <p className="mt-4 text-sm text-subtle">ពេលនៅសល់ <span className="tabular-nums">{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}</span></p>
         </>}

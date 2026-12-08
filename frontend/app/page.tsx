@@ -1,35 +1,61 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
+import type { Product } from "@/lib/api";
+import { money } from "@/lib/payment";
+import { ProductPhoto } from "@/components/product-photo";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CoffeePhoto } from "@/components/shop-ui";
 
+async function Featured() {
+  await connection();
+  const backend = process.env.BAKONG_BACKEND_URL || "http://127.0.0.1:8001";
+  const response = await fetch(`${backend}/api/v1/products?currency=USD`, {
+    cache: "no-store", signal: AbortSignal.timeout(3000),
+  }).catch(() => null);
+  const products: Product[] = response?.ok ? await response.json().catch(() => []) : [];
+  const drinks = products.filter((p) => p.payment_provider === "BAKONG" && p.name !== "KHQR Test Payment").slice(0, 3);
+  if (!drinks.length) return <p className="text-subtle">មើលម៉ឺនុយសម្រាប់មុខទំនិញ និងតម្លៃបច្ចុប្បន្ន។</p>;
+  return <ul className="grid gap-4 sm:grid-cols-3 sm:gap-5">
+    {drinks.map((product) => <li key={product.id} className="overflow-hidden rounded-xl border border-border bg-card">
+      <ProductPhoto name={product.name} url={product.image_url} className="aspect-[4/3]" />
+      <div className="space-y-1 p-4">
+        <Link href={`/catalog/${product.id}`} className="font-semibold text-primary underline underline-offset-4">{product.name}</Link>
+        <p className="text-sm text-subtle">{product.description}</p>
+        <p className="amount">{money(product.price, product.currency)}</p>
+      </div>
+    </li>)}
+  </ul>;
+}
+
 export default function Home() {
   return <>
-    <section className="grid overflow-hidden rounded-2xl bg-primary text-primary-foreground md:grid-cols-[1fr_1.1fr]">
-      <div className="flex flex-col items-start justify-center p-6 sm:p-10 lg:p-12">
-        <p lang="en" className="mb-3 text-xs font-semibold uppercase tracking-[.18em] text-[#e1bd98]">GM Coffee</p>
-        <h1 className="display max-w-lg">កាហ្វេដែលអ្នកចូលចិត្ត</h1>
-        <p className="my-5 max-w-sm text-base text-[#f0e7dc]">ជ្រើសរើសពីម៉ឺនុយ ហើយទូទាត់តាម Bakong KHQR ជា USD ឬ KHR។</p>
-        <Button asChild className="bg-white text-primary hover:bg-muted"><Link href="/catalog">មើលម៉ឺនុយ</Link></Button>
+    <section className="grid overflow-hidden rounded-[1.75rem] bg-hero text-hero-foreground md:grid-cols-[.9fr_1.1fr]">
+      <div className="flex flex-col items-start justify-center px-6 py-10 sm:px-10 md:py-14 lg:px-14">
+        <p className="mb-3 text-sm font-semibold text-[#f3dfbd]" lang="en">GM Coffee</p>
+        <h1 className="max-w-sm text-[clamp(2.25rem,5vw,4rem)] font-semibold leading-[1.4]">កាហ្វេដែលអ្នកចូលចិត្ត</h1>
+        <p className="mb-7 mt-4 max-w-xs text-base text-[#e7dfd0]">ជ្រើសរើសពីម៉ឺនុយ ហើយទូទាត់តាម Bakong KHQR ជា USD ឬ KHR។</p>
+        <Button asChild className="gap-4 rounded-full bg-[#f3dfbd] px-6 text-[#173d32] hover:bg-white">
+          <Link href="/catalog">មើលម៉ឺនុយ <span aria-hidden="true">↗</span></Link>
+        </Button>
       </div>
-      <CoffeePhoto priority className="min-h-64 md:min-h-96" sizes="(min-width: 768px) 50vw, 100vw" />
+      <CoffeePhoto priority className="aspect-[3/2] md:aspect-auto md:min-h-[26rem]" sizes="(min-width: 1152px) 608px, (min-width: 768px) 55vw, 100vw" />
     </section>
-    <section className="my-8 border-b border-border pb-7">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="display">ជម្រើសកាហ្វេ</h2>
-        <Link href="/catalog" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4">មើលតម្លៃក្នុងម៉ឺនុយ</Link>
+    <section aria-labelledby="featured-drinks" className="my-10 sm:my-14">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-5 gap-y-1">
+        <h2 id="featured-drinks" className="text-page">ជម្រើសកាហ្វេ</h2>
+        <Link href="/catalog" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline">
+          មើលម៉ឺនុយទាំងអស់ <span aria-hidden="true">↗</span>
+        </Link>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        {["Iced Latte", "Americano", "Cappuccino"].map((name) => (
-          <Link key={name} href="/catalog" className="group overflow-hidden rounded-xl border border-border bg-card">
-            <CoffeePhoto className="aspect-[2/1]" product={name} />
-            <p className="px-4 py-3 font-semibold text-primary group-hover:underline" lang="en">{name}</p>
-          </Link>
-        ))}
-      </div>
+      <Suspense fallback={<p role="status">កំពុងផ្ទុកមុខទំនិញ…</p>}><Featured /></Suspense>
     </section>
-    <section aria-label="Bakong KHQR" className="max-w-xl">
-      <h2 className="display">ទូទាត់តាម Bakong KHQR</h2>
-      <p className="mt-2 text-base text-subtle">ស្កេន QR ជាមួយកម្មវិធីធនាគារដែលគាំទ្រ។ ពិនិត្យឈ្មោះអ្នកទទួល និងចំនួនទឹកប្រាក់ មុនបញ្ជាក់ក្នុងកម្មវិធី។</p>
+    <section aria-labelledby="khqr-payment" className="rounded-2xl border border-border bg-card px-6 py-6 sm:flex sm:items-center sm:justify-between sm:gap-8 sm:px-8">
+      <div>
+        <h2 id="khqr-payment" className="display">ទូទាត់តាម Bakong KHQR</h2>
+        <p className="mt-1 max-w-xl text-subtle">សាកល្បង Bakong KHQR ក្នុង Mock Mode និង Stripe ក្នុង Sandbox។ ការបង្ហាញនេះមិនគិតប្រាក់ពិតទេ។</p>
+      </div>
+      <p className="amount mt-3 shrink-0 text-sm text-primary sm:mt-0" lang="en">USD / KHR</p>
     </section>
   </>;
 }

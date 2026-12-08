@@ -78,7 +78,7 @@ export default function CartPage() {
             </div>
           </div>)}
         </Card>
-        <Card>
+        <Card className="lg:sticky lg:top-24">
           <h2 className="display">សង្ខេបការបញ្ជាទិញ</h2>
           <p className="mt-3 text-sm text-subtle">រូបិយប័ណ្ណ {cart.currency} · {stripe ? "Stripe Sandbox · TEST MODE" : "Bakong KHQR"}</p>
           <p className="my-4 border-y border-border py-3 amount text-xl">សរុប {formatMinor(total, cart.currency)}</p>

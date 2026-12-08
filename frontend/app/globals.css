@@ -17,6 +17,9 @@
   --primary-hover: #285646;
   --warning: #85530b;
   --danger: #9a3425;
+  --success: #22543d;
+  --info: #25587a;
+  --alert-surface: #fff0e7;
   color-scheme: light;
 }
 /* Dark surfaces preserve the coffee identity and readable semantic colors. */
@@ -26,6 +29,7 @@
   --primary-foreground: #14281a; --coffee: #d6af86; --subtle: #b5c4b9;
   --focus: #b0d8b9; --primary-hover: #c8e6ce;
   --hero: #204537; --hero-foreground: #fff; --warning: #f5ca83; --danger: #ffb4a5;
+  --success: #b0d8b9; --info: #a7d4f2; --alert-surface: #402822;
   --surface-shadow: 0 4px 18px #0002; color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -35,7 +39,8 @@
     --primary-foreground: #14281a; --coffee: #d6af86; --subtle: #b5c4b9;
     --focus: #b0d8b9; --primary-hover: #c8e6ce;
     --hero: #204537; --hero-foreground: #fff; --warning: #f5ca83; --danger: #ffb4a5;
-    --surface-shadow: 0 4px 18px #0002; color-scheme: dark;
+    --success: #b0d8b9; --info: #a7d4f2; --alert-surface: #402822;
+  --surface-shadow: 0 4px 18px #0002; color-scheme: dark;
   }
 }
 @theme inline {
@@ -65,6 +70,15 @@
   --color-primary-hover: var(--primary-hover);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-info: var(--info);
+  --color-alert: var(--alert-surface);
+  --color-accent: var(--coffee);
+  --color-destructive: var(--danger);
+  --color-secondary: var(--muted);
+  --color-popover: var(--card);
+  --color-input: var(--border);
+  --color-ring: var(--focus);
 }
 @layer base {
   body { @apply bg-background font-sans text-base text-foreground; }

@@ -12,10 +12,18 @@ import { LoadingRows, PageHeading } from "@/components/shop-ui";
 import { Notice } from "@/components/notice";
 import { PrintReceipt } from "@/components/print-receipt";
 
+import { activeTheme, subscribeTheme } from "@/components/theme-selector";
+
+function stripeAppearance() {
+  const dark = activeTheme() === "dark";
+  return { theme: dark ? "night" : "stripe", variables: { colorPrimary: dark ? "#b0d8b9" : "#173d32" } };
+}
+type Appearance = ReturnType<typeof stripeAppearance>;
+
 type Element = { mount(node: HTMLElement): void; destroy(): void; on(event: "ready", callback: () => void): void };
-type Elements = { create(type: "payment"): Element };
+type Elements = { update(options: { appearance: Appearance }): void; create(type: "payment"): Element };
 type StripeJS = {
-  elements(options: { clientSecret: string }): Elements;
+  elements(options: { clientSecret: string; appearance: Appearance }): Elements;
   confirmPayment(options: { elements: Elements; confirmParams: { return_url: string }; redirect: "if_required" }):
     Promise<{ error?: { type?: string; code?: string; decline_code?: string } }>;
 };
@@ -34,12 +42,13 @@ function CardForm({ secret, verify }: { secret: string; verify: () => Promise<vo
     if (!scriptReady || !mount.current || !testKey.startsWith("pk_test_")) return;
     const stripe = window.Stripe?.(testKey);
     if (!stripe) return;
-    const elements = stripe.elements({ clientSecret: secret });
+    const elements = stripe.elements({ clientSecret: secret, appearance: stripeAppearance() });
     const element = elements.create("payment");
     element.on("ready", () => setElementReady(true));
     element.mount(mount.current);
     state.current = { stripe, elements };
-    return () => { state.current = null; element.destroy(); };
+    const unsubscribe = subscribeTheme(() => elements.update({ appearance: stripeAppearance() }));
+    return () => { unsubscribe(); state.current = null; element.destroy(); };
   }, [secret, scriptReady]);
   async function confirm() {
     if (!state.current || locked.current) return;
@@ -184,7 +193,7 @@ export function StripeCheckout({ id }: { id: string }) {
     {error && <Notice>{error}</Notice>}
     {!order && !error && <LoadingRows label="កំពុងផ្ទុកការបញ្ជាទិញ…" />}
     {order && <Card className="receipt-print max-w-xl space-y-5">
-      <p className="font-semibold text-amber-800">STRIPE SANDBOX · TEST MODE</p>
+      <p className="font-semibold text-warning">STRIPE SANDBOX · TEST MODE</p>
       <p lang="en">Test payment — no real money will be charged.</p>
       <dl className="grid gap-2">
         <div><dt>ការបញ្ជាទិញ</dt><dd>{order.order_number}</dd></div>

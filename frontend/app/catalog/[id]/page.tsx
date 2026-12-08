@@ -6,6 +6,7 @@ import { Notice } from "@/components/notice";
 import { ProductPhoto } from "@/components/product-photo";
 import { PageHeading } from "@/components/shop-ui";
 import type { Product } from "@/lib/api";
+import { AddProduct } from "@/components/add-product";
 import { money } from "@/lib/payment";
 
 export default async function ProductDetails({ params }: { params: Promise<{ id: string }> }) {
@@ -31,7 +32,7 @@ export default async function ProductDetails({ params }: { params: Promise<{ id:
         <p className="amount text-2xl">{money(product.price, product.currency)} {product.currency}</p>
         <p>{product.payment_provider === "STRIPE"
           ? "Stripe Sandbox · Test payment — no real money will be charged." : "Bakong KHQR"}</p>
-        <Button asChild><Link href="/catalog">ទិញនៅក្នុង Menu · Shop menu</Link></Button>
+        <AddProduct product={product} quantities /><Button variant="outline" asChild><Link href="/catalog">ត្រឡប់ទៅ Menu</Link></Button>
       </div>
     </Card>
   </>;

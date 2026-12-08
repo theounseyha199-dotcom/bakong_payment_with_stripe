@@ -48,7 +48,7 @@ export function StripeRefund({ id }: { id: string }) {
 
   return <>
     <Button variant="outline" onClick={() => { dialog.current?.showModal(); void run(false); }}>Sandbox Refunds</Button>
-    <dialog ref={dialog} className="m-auto max-h-[85vh] w-[min(94vw,34rem)] overflow-auto rounded-xl border border-border bg-white p-5 backdrop:bg-black/50" aria-labelledby={`refund-${id}`}>
+    <dialog ref={dialog} className="m-auto max-h-[85vh] w-[min(94vw,34rem)] overflow-auto rounded-xl border border-border bg-card text-foreground p-5 backdrop:bg-black/50" aria-labelledby={`refund-${id}`}>
       <h2 id={`refund-${id}`} className="display">Stripe Sandbox Refund</h2>
       <p className="my-3">ការសងប្រាក់សាកល្បង។</p>
       {error && <Notice>{error}</Notice>}

@@ -19,6 +19,8 @@ export default function History() {
   const [stripeError, setStripeError] = useState(false);
   const [error, setError] = useState(false);
   const [currency, setCurrency] = useState("");
+  const [provider, setProvider] = useState("");
+  const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   useEffect(() => {
     let active = true;
@@ -32,10 +34,23 @@ export default function History() {
     });
     return () => { active = false; };
   }, []);
-  const filtered = filterCustomerPayments(payments ?? [], currency, status);
+  const matches = (order: string, reference: string) =>
+    `${order} ${reference}`.toLowerCase().includes(search.trim().toLowerCase());
+  const filtered = provider === "stripe" ? [] : filterCustomerPayments(payments ?? [], currency, status)
+    .filter((item) => matches(item.order_number, item.payment_reference));
+  const filteredStripe = provider === "bakong" ? [] : stripe.filter((row) =>
+    (!currency || row.currency === currency) && (!status || row.status === status) && matches(row.order_number, row.reference));
   return <>
     <PageHeading title="ប្រវត្តិការទូទាត់" />
     {(!!payments?.length || !!stripe.length) && <div className="mb-5 flex flex-wrap gap-3">
+      <label className="grid gap-1 text-sm">ស្វែងរកលេខបញ្ជាទិញ ឬលេខយោង
+        <input className="field" type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+      </label>
+      <label className="grid gap-1 text-sm">វិធីទូទាត់
+        <select className="field" value={provider} onChange={(e) => setProvider(e.target.value)}>
+          <option value="">ទាំងអស់</option><option value="bakong">Bakong KHQR</option><option value="stripe">Stripe Sandbox</option>
+        </select>
+      </label>
       <label className="grid gap-1 text-sm">រូបិយប័ណ្ណ<select className="field" value={currency} onChange={(event) => setCurrency(event.target.value)}>
         <option value="">ទាំងអស់</option><option>USD</option><option>KHR</option>
       </select></label>
@@ -46,7 +61,7 @@ export default function History() {
     {error && <Notice>មិនអាចផ្ទុកប្រវត្តិការទូទាត់បាន។ សូមសាកល្បងម្ដងទៀត។</Notice>}
     {!payments && !error && <LoadingRows label="កំពុងផ្ទុកប្រវត្តិ…" />}
     {payments?.length === 0 && stripe.length === 0 && <EmptyState message="មិនទាន់មានការទូទាត់ក្នុង session នេះ។" toMenu />}
-    {!!payments?.length && !stripe.length && filtered.length === 0 && <EmptyState message="មិនមានការទូទាត់ដែលត្រូវនឹងការត្រង។" />}
+    {(!!payments?.length || !!stripe.length) && filtered.length + filteredStripe.length === 0 && <EmptyState message="មិនមានការទូទាត់ដែលត្រូវនឹងការត្រង។" />}
     <div className="grid gap-4 lg:grid-cols-2">{filtered.map((payment) => <Card key={payment.payment_reference}>
       <CustomerPaymentDetails payment={payment} />
       <Button asChild variant="outline" className="mt-6">
@@ -56,9 +71,7 @@ export default function History() {
       </Button>
     </Card>)}</div>
     {stripeError && <Notice>មិនអាចផ្ទុកប្រវត្តិ Stripe Sandbox។</Notice>}
-    <div className="mt-4 grid gap-4 lg:grid-cols-2">{stripe
-      .filter((row) => (!currency || row.currency === currency) && (!status || row.status === status))
-      .map((row) => <Card key={row.reference} className="space-y-2">
+    <div className="mt-4 grid gap-4 lg:grid-cols-2">{filteredStripe.map((row) => <Card key={row.reference} className="space-y-2">
         <h2 className="display">{row.order_number}</h2>
         <p>{row.product_names.join(", ")}</p><p>Stripe Card · SANDBOX</p>
         <p className="amount">{money(row.amount, row.currency)} {row.currency}</p>

@@ -123,3 +123,16 @@ test("Stripe receipts distinguish partial and full refunds from the original pai
   assert.match(stripeRefundLabel({ amount: "1.00", refunded_minor: 25 }), /Partially refunded/);
   assert.match(stripeRefundLabel({ amount: "1.00", refunded_minor: 100 }), /Fully refunded/);
 });
+
+test("cart replacement requires explicit currency consent and Stripe orders stay separate", async () => {
+  const { addCartProduct } = await import("../lib/cart-rules.ts");
+  const coffee = {id: 1, currency: "USD", payment_provider: "BAKONG"};
+  const stripe = {id: 2, currency: "USD", payment_provider: "STRIPE"};
+  const khr = {id: 3, currency: "KHR", payment_provider: "BAKONG"};
+  const cart = {currency: "USD", items: [{product_id: 1, quantity: 19}]};
+  assert.equal(addCartProduct(cart, stripe, 1, [coffee, stripe], false).error, "provider");
+  assert.equal(addCartProduct(cart, khr, 1, [khr], false).error, "currency");
+  assert.equal(addCartProduct(cart, khr, 1, [khr], true).cart.currency, "KHR");
+  assert.equal(addCartProduct(cart, coffee, 2, [coffee], false).cart.items[0].quantity, 20);
+  assert.equal(cart.items[0].quantity, 19);
+});
