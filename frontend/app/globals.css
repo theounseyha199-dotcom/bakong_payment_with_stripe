@@ -1,0 +1,59 @@
+@import "tailwindcss";
+:root {
+  --background: #f7f5ef;
+  --foreground: #202822;
+  --muted: #eeebe3;
+  --border: #d8d3c8;
+  --card: #fff;
+  --primary: #173d32;
+  --primary-foreground: #fff;
+  --coffee: #a77b50;
+  --subtle: #515e54;
+  --surface-radius: 1rem;
+  --focus: #28674f;
+  --surface-shadow: 0 1px 2px #20282212;
+}
+@theme inline {
+  --font-sans: var(--font-inter), var(--font-kantumruy), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), var(--font-kantumruy), ui-monospace, monospace;
+  --text-page: clamp(1.75rem, 1.65rem + .45vw, 2rem);
+  --text-page--line-height: 1.7;
+  --text-section: clamp(1.375rem, 1.3rem + .3vw, 1.5rem);
+  --text-section--line-height: 1.7;
+  --text-nav: clamp(.9375rem, .9rem + .2vw, 1rem);
+  --text-nav--line-height: 1.75;
+  --text-base--line-height: 1.8;
+  --text-sm--line-height: 1.75;
+  --text-xs--line-height: 1.75;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-coffee: var(--coffee);
+  --color-subtle: var(--subtle);
+}
+@layer base {
+  body { @apply bg-background font-sans text-base text-foreground; }
+  h1 { @apply text-page font-semibold; }
+  h2 { @apply text-section font-semibold; }
+  :where(button, input, select, textarea) { font-family: inherit; }
+}
+.display { font-weight: 600; }
+.amount { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.surface { border-radius: var(--surface-radius); box-shadow: var(--surface-shadow); }
+.field { min-height: 2.75rem; border: 1px solid var(--border); background: var(--card); border-radius: .625rem; padding: .4rem .75rem; font-size: 1rem; line-height: 1.75; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+@media print {
+  body { background: white; color: black; }
+  header, footer, .no-print { display: none !important; }
+  main { padding: 0 !important; }
+  .surface { border: 0; box-shadow: none; }
+}
