@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, ShoppingBag, Trash2 } from "lucide-react";
 import { api, type Product } from "@/lib/api";
 import { readCart, writeCart, type Cart } from "@/lib/cart";
 import { formatMinor, money, toMinor } from "@/lib/payment";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ProductPhoto } from "@/components/product-photo";
 import { CheckoutSteps, EmptyState, LoadingRows, PageHeading } from "@/components/shop-ui";
 import { Notice } from "@/components/notice";
+import { OrderSummary } from "@/components/order-summary";
 
 export default function CartPage() {
   const router = useRouter();
@@ -53,38 +55,41 @@ export default function CartPage() {
     try { writeCart(updated); setCart(updated); } catch { setError("មិនអាចកែប្រែកន្ត្រកបាន។"); }
   }
 
-  return <><PageHeading title="កន្ត្រកទំនិញ" /><CheckoutSteps step={1} />
+  return <><PageHeading title="កន្ត្រកទំនិញ" description="ពិនិត្យផលិតផល និងចំនួន មុនបន្តទៅការទូទាត់។" /><CheckoutSteps step={1} provider={rows.length ? (stripe ? "STRIPE" : "BAKONG") : undefined} />
     {error && <Notice>{error}</Notice>}
     {(!cart || !products) && !error && <LoadingRows label="កំពុងផ្ទុកកន្ត្រក…" />}
     {cart && products && (rows.length === 0 ? <EmptyState message="កន្ត្រកទំនិញនៅទទេ។" toMenu /> : (
-      <div className="grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
-        <Card className="divide-y divide-border">
-          {rows.map((row) => <div className="grid gap-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[1fr_auto]" key={row.product_id}>
-            <div className="flex min-w-0 items-start gap-3">
-              {row.product && <ProductPhoto name={row.product.name} url={row.product.image_url} className="size-16 shrink-0 rounded-lg" sizes="64px" />}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <Card className="rounded-[1.5rem] p-4 sm:p-6">
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-primary"><ShoppingBag aria-hidden="true" className="size-5" /> ផលិតផលក្នុងកន្ត្រក</h2>
+          <ul className="divide-y divide-border border-t border-border">
+          {rows.map((row) => <li className="grid gap-3 py-4 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto]" key={row.product_id}>
+            <div className="flex min-w-0 items-center gap-3">
+              {row.product && <ProductPhoto name={row.product.name} url={row.product.image_url} className="size-16 shrink-0 rounded-xl sm:size-20" sizes="80px" />}
               <div className="min-w-0">
-                <h2 className="text-base font-semibold">{row.product?.name ?? "ផលិតផលលែងមាន"}</h2>
+                <h3 className="wrap-anywhere text-base font-semibold">{row.product ? <Link href={`/catalog/${row.product.id}`} className="underline-offset-4 hover:underline">{row.product.name}</Link> : "ផលិតផលលែងមាន"}</h3>
                 {row.product && <p className="amount text-sm text-subtle">{money(row.product.price, cart.currency)} {cart.currency} / មួយ</p>}
-                <button disabled={busy} className="min-h-11 text-sm text-[#752f22] underline underline-offset-4"
-                  aria-label={`លុប ${row.product?.name ?? "ផលិតផល"}`} onClick={() => updateQuantity(row.product_id, 0)}>លុប</button>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-4">
-              <label className="text-sm">ចំនួន <select disabled={busy} className="field ml-1"
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end sm:gap-4">
+              <label className="flex items-center gap-2 text-sm">ចំនួន <select disabled={busy} className="field"
                 value={row.quantity} onChange={(event) => updateQuantity(row.product_id, Number(event.target.value))}>
                 {Array.from({ length: row.product?.payment_provider === "STRIPE" ? 1 : 20 }, (_, index) => <option key={index + 1}>{index + 1}</option>)}
               </select></label>
-              {row.product && <strong className="amount">{formatMinor(toMinor(row.product.price, cart.currency) * BigInt(row.quantity), cart.currency)}</strong>}
+              {row.product && <strong className="amount wrap-anywhere">{formatMinor(toMinor(row.product.price, cart.currency) * BigInt(row.quantity), cart.currency)}</strong>}
+              <Button type="button" variant="ghost" disabled={busy} className="size-11 p-0"
+                aria-label={`លុប ${row.product?.name ?? "ផលិតផល"}`} onClick={() => updateQuantity(row.product_id, 0)}><Trash2 aria-hidden="true" /></Button>
             </div>
-          </div>)}
+          </li>)}
+          </ul>
         </Card>
-        <Card>
-          <h2 className="display">សង្ខេបការបញ្ជាទិញ</h2>
-          <p className="mt-3 text-sm text-subtle">រូបិយប័ណ្ណ {cart.currency} · {stripe ? "Stripe Sandbox · TEST MODE" : "Bakong KHQR"}</p>
-          <p className="my-4 border-y border-border py-3 amount text-xl">សរុប {formatMinor(total, cart.currency)}</p>
-          <Button className="w-full" disabled={busy || unavailable} onClick={submit}>{busy ? "កំពុងបង្កើត…" : "បន្តទៅ Checkout"}</Button>
-          <Link className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4" href="/catalog">បន្តទិញ / ប្តូររូបិយប័ណ្ណ</Link>
-        </Card>
+        <div className="lg:sticky lg:top-24">
+          <OrderSummary amount={formatMinor(total, cart.currency)} currency={cart.currency} stripe={stripe}>
+            <Button variant="gold" disabled={busy || unavailable} onClick={submit}>{busy ? "កំពុងបង្កើត…" : "បន្តទៅ Checkout"} <ArrowRight aria-hidden="true" /></Button>
+            <Button asChild variant="ghost"><Link href="/catalog"><ArrowLeft aria-hidden="true" /> បន្តទិញ / ប្តូររូបិយប័ណ្ណ</Link></Button>
+            {unavailable && <p className="text-sm text-subtle">សូមពិនិត្យផលិតផលក្នុងកន្ត្រក មុនបន្តទៅ Checkout។</p>}
+          </OrderSummary>
+        </div>
       </div>
     ))}
   </>;

@@ -3,12 +3,14 @@
 import Link from "next/link";
 import Script from "next/script";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CreditCard } from "lucide-react";
 import { api, ApiError, type Order } from "@/lib/api";
 import { money } from "@/lib/payment";
 import { stripePayments, stripeRefundLabel, verifiedStripe, type SavedCard, type StripeAttempt, type StripeFlow } from "@/lib/stripe-api";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { LoadingRows, PageHeading } from "@/components/shop-ui";
+import { CheckoutSteps, LoadingRows, PageHeading } from "@/components/shop-ui";
+import { Badge } from "@/components/ui/badge";
 import { Notice } from "@/components/notice";
 import { PrintReceipt } from "@/components/print-receipt";
 
@@ -181,12 +183,13 @@ export function StripeCheckout({ id }: { id: string }) {
   const canConfirm = status === "PENDING" && !["processing", "requires_capture", "succeeded"].includes(payment?.provider_status ?? "");
   return <>
     <PageHeading title={paid ? "ការទូទាត់សាកល្បងបានជោគជ័យ" : "ទូទាត់ដោយកាត Stripe"} />
+    <CheckoutSteps step={paid ? 4 : 3} provider="STRIPE" />
     {error && <Notice>{error}</Notice>}
     {!order && !error && <LoadingRows label="កំពុងផ្ទុកការបញ្ជាទិញ…" />}
-    {order && <Card className="receipt-print max-w-xl space-y-5">
-      <p className="font-semibold text-amber-800">STRIPE SANDBOX · TEST MODE</p>
-      <p lang="en">Test payment — no real money will be charged.</p>
-      <dl className="grid gap-2">
+    {order && <Card className="receipt-print mx-auto max-w-2xl space-y-5 rounded-[1.5rem]">
+      <Badge tone="warning" lang="en"><CreditCard aria-hidden="true" /> STRIPE SANDBOX · TEST MODE</Badge>
+      <p lang="en" className="text-sm text-subtle">Test payment. No real money will be charged.</p>
+      <dl className="grid gap-3 rounded-xl border border-border bg-muted p-4 sm:grid-cols-2">
         <div><dt>ការបញ្ជាទិញ</dt><dd>{order.order_number}</dd></div>
         <div><dt>ផលិតផល</dt><dd>Stripe Test Payment × {order.items[0]?.quantity}</dd></div>
         <div><dt>សរុប</dt><dd className="amount text-2xl">{money(order.total_amount, "USD")} USD</dd></div>
@@ -204,9 +207,9 @@ export function StripeCheckout({ id }: { id: string }) {
         status === "PENDING" ? "កំពុងរង់ចាំការទូទាត់ · Pending" : ""}</p>
       {!payment && <fieldset className="grid gap-3">
         <legend className="mb-2 font-semibold">ជ្រើសរើសរបៀបបង្ហាញ</legend>
-        <label><input type="radio" name="stripe-flow" checked={flow === "checkout"} onChange={() => setFlow("checkout")} /> Stripe-hosted Checkout</label>
-        <label><input type="radio" name="stripe-flow" checked={flow === "elements"} onChange={() => setFlow("elements")} /> Stripe Payment Element</label>
-        {flow === "elements" && <label><input type="checkbox" checked={saveCard} onChange={(event) => setSaveCard(event.target.checked)} /> រក្សាទុកកាតសាកល្បងសម្រាប់ session នេះ</label>}
+        <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 py-2 has-checked:bg-muted"><input className="accent-primary" type="radio" name="stripe-flow" checked={flow === "checkout"} onChange={() => setFlow("checkout")} /> Stripe-hosted Checkout</label>
+        <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 py-2 has-checked:bg-muted"><input className="accent-primary" type="radio" name="stripe-flow" checked={flow === "elements"} onChange={() => setFlow("elements")} /> Stripe Payment Element</label>
+        {flow === "elements" && <label className="flex min-h-11 items-center gap-3 px-3 py-2"><input className="accent-primary" type="checkbox" checked={saveCard} onChange={(event) => setSaveCard(event.target.checked)} /> រក្សាទុកកាតសាកល្បងសម្រាប់ session នេះ</label>}
       </fieldset>}
       {payment && secret && canConfirm && <CardForm secret={secret} verify={() => verify()} />}
       <div className="flex flex-wrap gap-2 print:hidden">

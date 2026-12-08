@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { CircleCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CheckoutSteps } from "@/components/shop-ui";
 import { Card } from "@/components/ui/card";
@@ -12,8 +13,8 @@ export default async function Success({ params }: { params: Promise<{ reference:
   if (!payment) redirect("/history");
   if (payment.status !== "PAID") redirect(`/receipt/${encodeURIComponent(reference)}`);
 
-  return <><CheckoutSteps step={4} /><Card className="max-w-2xl">
-    <span aria-hidden="true" className="mb-3 grid size-11 place-items-center rounded-full bg-[#e4f1e8] text-xl font-semibold text-primary">✓</span>
+  return <><CheckoutSteps step={4} provider="BAKONG" /><Card className="mx-auto max-w-2xl rounded-[1.5rem]">
+    <span className="mb-3 grid size-11 place-items-center rounded-full bg-[#e4f1e8] text-[#174d31]"><CircleCheck aria-hidden="true" className="size-6" /></span>
     <h1 className="mb-6 font-semibold">ការទូទាត់បានជោគជ័យ</h1>
     <p lang="en" className="mb-4 text-sm text-subtle">Payment successful. Thank you for your purchase.</p>
     <CustomerPaymentDetails payment={payment} receiverName={payment.receiver_name} />

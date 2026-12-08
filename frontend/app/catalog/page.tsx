@@ -1,14 +1,14 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Coffee } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { ProductPhoto } from "@/components/product-photo";
-import { EmptyState, LoadingRows, PageHeading } from "@/components/shop-ui";
+import { StoreProductCard } from "@/components/store-product-card";
+import { CartFeedback } from "@/components/cart-feedback";
+import { EmptyState, LoadingRows } from "@/components/shop-ui";
 import { Notice } from "@/components/notice";
 import { api, type Product } from "@/lib/api";
-import { readCart, writeCart } from "@/lib/cart";
-import { money, type Currency } from "@/lib/payment";
+import { addToCart } from "@/lib/cart";
+import type { Currency } from "@/lib/payment";
 
 export default function Catalog() {
   const [currency, setCurrency] = useState<Currency>("USD");
@@ -27,50 +27,38 @@ export default function Catalog() {
 
   function add(product: Product) {
     setCartError("");
+    setAdded("");
     try {
-      const saved = readCart();
-      const items = saved.currency === currency ? saved.items : [];
-      const hasStripe = items.some((item) => products.some((entry) => entry.id === item.product_id && entry.payment_provider === "STRIPE"));
-      if ((product.payment_provider === "STRIPE" && items.some((item) => item.product_id !== product.id))
-        || (product.payment_provider !== "STRIPE" && hasStripe)) {
+      if (!addToCart(product, products, currency)) {
         setCartError("ផលិតផល Stripe Sandbox ត្រូវទិញក្នុងការបញ្ជាទិញដាច់ដោយឡែក។ សូមកែសម្រួលកន្ត្រក។");
         return;
       }
-      const quantity = product.payment_provider === "STRIPE" ? 1 :
-        Math.min(20, (items.find((item) => item.product_id === product.id)?.quantity ?? 0) + 1);
-      writeCart({ currency, items: [...items.filter((item) => item.product_id !== product.id),
-        { product_id: product.id, quantity }] });
       setAdded(product.name);
     } catch { setError("មិនអាចរក្សាទុកកន្ត្រកក្នុង browser បាន។"); }
   }
 
   return <>
-    <div className="mb-4 flex flex-wrap items-start justify-between gap-5">
-      <PageHeading title="ម៉ឺនុយកាហ្វេ" description="ជ្រើសរូបិយប័ណ្ណ និងបន្ថែមផលិតផលទៅកន្ត្រក។" />
-      <div className="flex gap-2" aria-label="រូបិយប័ណ្ណ">
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-5 rounded-[2rem] bg-sage px-6 py-7 text-primary sm:px-9 sm:py-9">
+      <div className="grid gap-1">
+        <h1 className="flex flex-wrap items-center gap-3 text-[clamp(2rem,4vw,3rem)] leading-[1.5]"><Coffee aria-hidden="true" className="size-8" /> ម៉ឺនុយកាហ្វេ</h1>
+        <p className="text-subtle">ជ្រើសរូបិយប័ណ្ណ និងបន្ថែមផលិតផលទៅកន្ត្រក។</p>
+      </div>
+      <div className="inline-flex gap-1 rounded-full bg-card p-1" role="group" aria-label="រូបិយប័ណ្ណ">
         {(["USD", "KHR"] as const).map((code) => <Button key={code} aria-pressed={code === currency}
+          className="rounded-full px-4" lang="en"
           variant={currency === code ? "default" : "outline"} onClick={() => {
-            if (code !== currency) { setLoading(true); setError(""); setAdded(""); setCurrency(code); }
+            if (code !== currency) { setLoading(true); setError(""); setAdded(""); setCartError(""); setCurrency(code); }
           }}>{code}</Button>)}
       </div>
     </div>
     {error && <Notice>{error}</Notice>}
-    {cartError && <Notice>{cartError} <Link href="/cart" className="underline">មើលកន្ត្រក</Link></Notice>}
-    {added && <p className="mb-5" role="status">បានបន្ថែម {added}។ <Link className="underline" href="/cart">មើលកន្ត្រក</Link></p>}
-    {loading ? <LoadingRows label="កំពុងផ្ទុកម៉ឺនុយ…" grid /> : !error && (products.length === 0 ? <EmptyState message="មិនមានផលិតផលសម្រាប់រូបិយប័ណ្ណនេះទេ។" /> : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {products.map((product) => <Card key={product.id} className="flex flex-col overflow-hidden p-0 sm:p-0">
-        <ProductPhoto name={product.name} url={product.image_url} className="aspect-[3/2]" />
-        <div className="flex flex-1 flex-col gap-3 p-5">
-          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-            <h2 className="display"><Link href={`/catalog/${product.id}`} className="hover:underline">{product.name}</Link></h2>
-            {product.payment_provider === "STRIPE" && <p className="text-sm font-semibold text-amber-800">Stripe Sandbox · TEST MODE</p>}
-            <strong className="amount whitespace-nowrap text-primary">{money(product.price, currency)} <span className="text-xs">{currency}</span></strong>
-          </div>
-          <p className="flex-1 text-base text-subtle">{product.description}</p>
-          <p className="text-sm font-medium text-primary">✓ មានលក់</p>
-          <Button className="w-full" variant="outline" onClick={() => add(product)}>បន្ថែមទៅកន្ត្រក</Button>
-        </div>
-      </Card>)}
-    </div>)}
+    <div className={added || cartError ? "mb-5" : undefined}>
+      <CartFeedback message={cartError || (added ? `បានបន្ថែម ${added}។` : "")} success={!!added} />
+    </div>
+    {loading ? <LoadingRows label="កំពុងផ្ទុកម៉ឺនុយ…" grid /> : !error && (products.length === 0 ? <EmptyState message="មិនមានផលិតផលសម្រាប់រូបិយប័ណ្ណនេះទេ។" /> : <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {products.map((product) => <li key={product.id}>
+        <StoreProductCard heading="h2" name={product.name} description={product.description} product={product} onAdd={() => add(product)} />
+      </li>)}
+    </ul>)}
   </>;
 }
