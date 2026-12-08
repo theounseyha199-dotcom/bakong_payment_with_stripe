@@ -11,7 +11,32 @@
   --subtle: #515e54;
   --surface-radius: 1rem;
   --focus: #28674f;
-  --surface-shadow: 0 1px 2px #20282212;
+  --surface-shadow: 0 4px 18px #2028220d;
+  --hero: #173d32;
+  --hero-foreground: #fff;
+  --primary-hover: #285646;
+  --warning: #85530b;
+  --danger: #9a3425;
+  color-scheme: light;
+}
+/* Dark surfaces preserve the coffee identity and readable semantic colors. */
+:root[data-theme="dark"] {
+  --background: #121a16; --foreground: #f1f4ee; --muted: #26332b;
+  --border: #3c4d42; --card: #1c2721; --primary: #b0d8b9;
+  --primary-foreground: #14281a; --coffee: #d6af86; --subtle: #b5c4b9;
+  --focus: #b0d8b9; --primary-hover: #c8e6ce;
+  --hero: #204537; --hero-foreground: #fff; --warning: #f5ca83; --danger: #ffb4a5;
+  --surface-shadow: 0 4px 18px #0002; color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --background: #121a16; --foreground: #f1f4ee; --muted: #26332b;
+    --border: #3c4d42; --card: #1c2721; --primary: #b0d8b9;
+    --primary-foreground: #14281a; --coffee: #d6af86; --subtle: #b5c4b9;
+    --focus: #b0d8b9; --primary-hover: #c8e6ce;
+    --hero: #204537; --hero-foreground: #fff; --warning: #f5ca83; --danger: #ffb4a5;
+    --surface-shadow: 0 4px 18px #0002; color-scheme: dark;
+  }
 }
 @theme inline {
   --font-sans: var(--font-inter), var(--font-kantumruy), system-ui, sans-serif;
@@ -35,14 +60,28 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-coffee: var(--coffee);
   --color-subtle: var(--subtle);
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
 }
 @layer base {
   body { @apply bg-background font-sans text-base text-foreground; }
+  :where(input, select, textarea) { color: var(--foreground); background-color: var(--card); accent-color: var(--primary); }
+  ::selection { background: var(--primary); color: var(--primary-foreground); }
   h1 { @apply text-page font-semibold; }
   h2 { @apply text-section font-semibold; }
   :where(button, input, select, textarea) { font-family: inherit; }
 }
-.display { font-weight: 600; }
+.display { font-weight: 650; }
+.hero-title { font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.55; }
+.product-tile { transition: transform .2s ease, box-shadow .2s ease; }
+@media (hover: hover) { .product-tile:hover { transform: translateY(-3px); box-shadow: var(--surface-shadow); } }
+/* Existing warnings and destructive actions need contrast in both themes. */
+.text-amber-800 { color: var(--warning); }
+[class~="text-[#752f22]"] { color: var(--danger); }
+@media print { :root { color-scheme: light !important; --background: #fff !important; --foreground: #111 !important; --card: #fff !important; --subtle: #333 !important; --border: #ccc !important; --muted: #f5f5f5 !important; --primary: #173d32 !important; } }
 .amount { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
