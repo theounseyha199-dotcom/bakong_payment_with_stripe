@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY alembic ./alembic
 COPY alembic.ini ./
+COPY scripts/check_bakong_account.py ./scripts/
 USER coffee
 EXPOSE 8001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \

@@ -15,7 +15,7 @@
 		max_size 6MB
 	}
 
-	@backend path /api/v1/* /uploads/products/* /webhooks/stripe /health /health/bakong /health/stripe
+	@backend path /api/v1/* /uploads/products/* /webhooks/stripe /health /health/bakong /health/stripe /scalar /openapi.json
 	handle @backend {
 		reverse_proxy backend:8001 {
 			transport http {

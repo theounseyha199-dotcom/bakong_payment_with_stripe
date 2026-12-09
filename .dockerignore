@@ -5,6 +5,8 @@
 !alembic/**
 !app/
 !app/**
+!scripts/
+!scripts/check_bakong_account.py
 **/__pycache__/
 **/*.py[cod]
 **/.env*

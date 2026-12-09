@@ -53,7 +53,7 @@ sudo docker compose --env-file .env.production -f docker-compose.prod.yml up -d 
 sudo docker compose --env-file .env.production -f docker-compose.prod.yml ps
 ```
 
-Replace the example hostname and contact with actual values. The environment file is mode 0600. Use a secure private channel for authorized operators to retrieve the generated dashboard password. Use a secure file transfer or a separately approved AWS Systems Manager SecureString workflow for payment secrets. Do not send secrets in Run Command text, terminal history, logs, CI variables intended for public values, or chat. Leave Stripe configuration blank until delivery is ready. The production Compose sets Bakong Mock and Stripe Sandbox. In demo, set `MOCK_SCENARIO=pending` or temporarily set `paid` for a clearly marked simulation.
+Replace the example hostname and contact with actual values. The environment file is mode 0600. Use a secure private channel for authorized operators to retrieve the generated dashboard password. Use a secure file transfer or a separately approved AWS Systems Manager SecureString workflow for payment secrets. Do not send secrets in Run Command text, terminal history, logs, CI variables intended for public values, or chat. Leave Stripe configuration blank until delivery is ready. Production Compose defaults to Bakong Mock and keeps Stripe in Sandbox. In demo, set `MOCK_SCENARIO=pending` or temporarily set `paid` for a clearly marked simulation.
 
 For a 2 GiB deployment, use the manually started **Production container check** workflow before release. Prefer pulling prebuilt images tagged by source SHA and pinned by digest using `BACKEND_IMAGE` and `FRONTEND_IMAGE`, then use `up --no-build`. The workflow currently validates images and the database in GitHub Actions and requires no AWS trust or secrets. Registry publication and EC2 deployment are manual pending the choice of registry and approval. If building on EC2, build before starting runtime services and monitor memory/disk. Keep the prior approved image digests so code rollback can use the same volumes. Preserve production data and avoid schema downgrades during rollback.
 
@@ -85,3 +85,41 @@ sudo docker compose --env-file .env.production -f docker-compose.prod.yml exec -
 Test restore into a **separate empty database** using `pg_restore --exit-on-error --no-owner`, then inspect migration version, product prices and row counts. A dump on the same root volume does not protect against volume loss. A schema-forward rollback uses the previous verified image only when compatible with the current migration. Avoid `docker compose down --volumes` on the demo host.
 
 Use EC2 Stop/Start to suspend compute between demonstrations. Retained storage keeps incurring charges, and an auto-assigned public IPv4 might change. Update your DNS A record after a restart. The CloudFormation instance and root volume have retention controls. After a verified backup and explicit cleanup approval, terminate the retained instance deliberately, verify no remaining attachments, delete the retained volume and remove unused resources and DNS records. See [cost management](aws-cost-management.md).
+
+## Public API reference
+
+Open `https://<hostname>/scalar` after rebuilding the backend image and reloading
+Caddy. Scalar reads `/openapi.json` and sends requests directly to the same
+origin. Its browser bundle is pinned to a release on jsDelivr. Use the public
+`GET /api/v1/products?currency=USD` endpoint to try it. Private endpoints retain
+their existing session or admin authorization.
+
+## Enable real Bakong KHQR
+
+On the deployment host, edit the protected `.env.production` in place. Set
+`BAKONG_MODE=real`, `BAKONG_API_BASE_URL` to your authorized **production** NBC origin,
+and fill in `BAKONG_API_TOKEN`, `BAKONG_ACCOUNT_ID`, `BAKONG_MERCHANT_NAME` and
+`BAKONG_MERCHANT_CITY`. Leave the merchant ID and acquiring bank empty for Individual
+KHQR. Confirm that the receiving account supports the currency you plan to accept.
+
+From the approved release checkout, build and check the account without replacing
+the running backend:
+
+```bash
+sudo docker compose --env-file .env.production -f docker-compose.prod.yml build backend
+sudo docker compose --env-file .env.production -f docker-compose.prod.yml run --rm --no-deps backend python -m scripts.check_bakong_account
+```
+
+After the read-only check succeeds, restart only the backend with the new environment:
+
+```bash
+sudo docker compose --env-file .env.production -f docker-compose.prod.yml up -d --no-deps --wait backend
+curl -fsS "https://$APP_HOST/health/bakong"
+```
+
+Look for `mode: real` and `configured: true`. Caddy's Scalar route also requires a
+Caddy configuration reload if deploying it in this release. Create a fresh order
+to generate the real QR. Previously issued mock QR codes cannot be converted.
+Before manually confirming a payment, review the recipient, currency and amount
+in the banking app. The account lookup does not verify minimum amounts or settle
+a transaction.
