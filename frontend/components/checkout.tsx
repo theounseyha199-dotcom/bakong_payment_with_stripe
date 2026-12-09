@@ -2,12 +2,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ArrowRight, PackageCheck, QrCode } from "lucide-react";
 import { api, type Health, type Order, type Product } from "@/lib/api";
 import { money, type Payment } from "@/lib/payment";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckoutSteps, LoadingRows, PageHeading } from "@/components/shop-ui";
 import { Notice } from "@/components/notice";
+import { OrderSummary } from "@/components/order-summary";
+import { ProductPhoto } from "@/components/product-photo";
 
 export function Checkout({ id }: { id: string }) {
   const router = useRouter();
@@ -40,24 +43,39 @@ export function Checkout({ id }: { id: string }) {
       setBusy(false);
     }
   }
-  return <><PageHeading title="ពិនិត្យការបញ្ជាទិញ" /><CheckoutSteps step={2} />
+  const order = data?.order;
+  const stripe = order?.payment_provider === "STRIPE";
+
+  return <><PageHeading title="ពិនិត្យការបញ្ជាទិញ" description="ផ្ទៀងផ្ទាត់ផលិតផល និងចំនួនទឹកប្រាក់ មុនបន្តទៅការទូទាត់។" />
+    <CheckoutSteps step={2} provider={order?.payment_provider} />
     {error && <Notice>{error}</Notice>}
     {!data && !error && <LoadingRows label="កំពុងផ្ទុកការបញ្ជាទិញ…" />}
-    {data?.order.payment_provider === "STRIPE" && <Card className="max-w-xl space-y-4">
-      <p>Stripe Test Payment · SANDBOX</p><p className="amount">{money(data.order.total_amount, "USD")} USD</p>
-      <Button asChild><Link href={`/stripe/${id}`}>បន្តទៅ Stripe Test Payment</Link></Button>
-    </Card>}
-    {data && data.order.payment_provider !== "STRIPE" && <Card className="max-w-2xl">
-      {data.health.mode === "mock" && <p className="font-bold text-amber-800">MOCK PAYMENT</p>}
-      <p className="mb-4 wrap-anywhere font-mono text-sm">{data.order.order_number}</p>
-      <ul className="divide-y divide-border">{data.order.items.map((item) =>
-        <li key={item.product_id} className="flex justify-between gap-4 py-3"><span>{data.products.find((product) => product.id === item.product_id)?.name ?? `#${item.product_id}`} × {item.quantity}</span><span className="amount">{money(item.unit_price, data.order.currency)}</span></li>)}</ul>
-      <p className="mt-4 text-sm text-subtle">វិធីទូទាត់ · Bakong KHQR</p>
-      <p className="my-6 amount text-xl">សរុប {money(data.order.total_amount, data.order.currency)} {data.order.currency}</p>
-      {!data.health.configured && <Notice>Bakong មិនទាន់បានកំណត់រចនាសម្ព័ន្ធគ្រប់គ្រាន់។</Notice>}
-      {data.payment && <Button asChild variant="outline"><Link href={`/payment/${data.payment.payment_id}`}>មើលស្ថានភាពការទូទាត់</Link></Button>}
-      {(!data.payment || data.payment.status === "EXPIRED") && data.order.status === "PENDING" &&
-        <Button className="ml-2" disabled={busy || !data.health.configured} onClick={generate}>{busy ? "កំពុងបង្កើត…" : "បន្តទៅការទូទាត់ KHQR"}</Button>}
-    </Card>}
+    {data && order && <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <Card className="rounded-[1.5rem] p-4 sm:p-6">
+        <h2 className="flex items-center gap-2 text-lg font-bold text-primary"><PackageCheck aria-hidden="true" className="size-5" /> បញ្ជីផលិតផល</h2>
+        <p className="mb-4 wrap-anywhere font-mono text-sm text-subtle">{order.order_number}</p>
+        <ul className="divide-y divide-border border-t border-border">{order.items.map((item) => {
+          const product = data.products.find((entry) => entry.id === item.product_id);
+          return <li key={item.product_id} className="flex flex-wrap items-center justify-between gap-3 py-3 last:pb-0">
+            <div className="flex min-w-0 items-center gap-3">
+              {product && <ProductPhoto name={product.name} url={product.image_url} className="size-12 shrink-0 rounded-lg" sizes="48px" />}
+              <div className="min-w-0">
+                <p className="wrap-anywhere font-semibold">{product?.name ?? (stripe ? "Stripe Test Payment" : `#${item.product_id}`)}</p>
+                <p className="text-sm text-subtle">{money(item.unit_price, order.currency)} × {item.quantity}</p>
+              </div>
+            </div>
+            <span className="amount">{money(item.subtotal, order.currency)}</span>
+          </li>;
+        })}</ul>
+      </Card>
+      <OrderSummary amount={money(order.total_amount, order.currency)} currency={order.currency} stripe={stripe} mock={!stripe && data.health.mode === "mock"}>
+        {stripe ? <Button asChild variant="gold"><Link href={`/stripe/${id}`}>បន្តទៅ Stripe Test Payment <ArrowRight aria-hidden="true" /></Link></Button> : <>
+          {!data.health.configured && <Notice>Bakong មិនទាន់បានកំណត់រចនាសម្ព័ន្ធគ្រប់គ្រាន់។</Notice>}
+          {(!data.payment || data.payment.status === "EXPIRED") && order.status === "PENDING" &&
+            <Button variant="gold" disabled={busy || !data.health.configured} onClick={generate}><QrCode aria-hidden="true" />{busy ? "កំពុងបង្កើត…" : "បន្តទៅការទូទាត់ KHQR"}</Button>}
+          {data.payment && <Button asChild variant="outline"><Link href={`/payment/${data.payment.payment_id}`}>មើលស្ថានភាពការទូទាត់</Link></Button>}
+        </>}
+      </OrderSummary>
+    </div>}
   </>;
 }

@@ -1,6 +1,8 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
+import { QrCode } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type Health } from "@/lib/api";
 import { canPoll, isVerified, money, type Payment } from "@/lib/payment";
@@ -77,27 +79,27 @@ export function PaymentPanel({ id }: { id: string }) {
   const activeQr = status === "PENDING" && sameMode;
   return <>
     <PageHeading title="ទូទាត់តាម KHQR" />
-    <CheckoutSteps step={3} />
+    <CheckoutSteps step={3} provider="BAKONG" />
     {error && <Notice>{error === "verify" ? <>
       មិនអាចផ្ទៀងផ្ទាត់ការទូទាត់បាននៅពេលនេះ។ សូមសាកល្បងផ្ទៀងផ្ទាត់ម្ដងទៀត។
       <span className="block" lang="en">We couldn’t check your payment right now. Please try again.</span>
     </> : "មិនអាចផ្ទុកព័ត៌មានការទូទាត់បាន។ សូមផ្ទុកទំព័រឡើងវិញ។"}</Notice>}
     {!payment && !error && <LoadingRows label="កំពុងផ្ទុកការទូទាត់…" />}
     {payment && status && <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <Card className="text-center">
-        <p lang="en" className="font-semibold tracking-wide text-primary">Bakong KHQR</p>
+      <Card className="rounded-[1.5rem] text-center">
+        <Badge lang="en"><QrCode aria-hidden="true" /> Bakong KHQR</Badge>
         <p className="my-2 amount text-3xl">{money(payment.amount, payment.currency)} <span className="text-base">{payment.currency}</span></p>
         <div role="status"><StatusBadge status={status} /></div>
-        {payment.mode === "mock" && <p className="mt-3 text-sm font-bold text-amber-800">MOCK PAYMENT</p>}
+        {payment.mode === "mock" && <div className="mt-3"><Badge tone="warning" lang="en">MOCK PAYMENT</Badge></div>}
         {activeQr && <>
           {!qrError && <Image unoptimized src={payment.qr_image_url} width={400} height={400} alt="Bakong KHQR សម្រាប់ការទូទាត់នេះ"
-            className="mx-auto mt-5 h-auto w-full max-w-[22rem] bg-white" onError={() => setQrError(true)} />}
+            className="mx-auto mt-5 h-auto w-full max-w-[22rem] rounded-xl bg-white p-2 ring-1 ring-border" onError={() => setQrError(true)} />}
           {qrError && <Notice>មិនអាចផ្ទុក KHQR។ សូមផ្ទុកទំព័រឡើងវិញ។</Notice>}
           <p className="mt-4 text-sm text-subtle">ពេលនៅសល់ <span className="tabular-nums">{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}</span></p>
         </>}
       </Card>
       <div className="grid gap-4">
-        <Card>
+        <Card className="rounded-[1.5rem]">
           <dl className="grid gap-3 text-sm">
             <div><dt className="text-subtle">អ្នកទទួល</dt><dd className="wrap-anywhere font-semibold">{health?.merchant} · {payment.receiver_account}</dd></div>
             <div><dt className="text-subtle">លេខយោងការទូទាត់</dt><dd className="wrap-anywhere font-mono">{payment.payment_reference}</dd></div>

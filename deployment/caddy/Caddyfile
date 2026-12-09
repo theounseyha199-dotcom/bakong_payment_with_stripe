@@ -1,0 +1,43 @@
+{
+	admin off
+	email {$ACME_EMAIL}
+}
+
+{$APP_HOST} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-X-Powered-By
+	}
+	request_body {
+		max_size 6MB
+	}
+
+	@backend path /api/v1/* /uploads/products/* /webhooks/stripe /health /health/bakong /health/stripe /scalar /openapi.json
+	handle @backend {
+		reverse_proxy backend:8001 {
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 40s
+			}
+		}
+	}
+	handle /api/health/bakong {
+		rewrite * /health/bakong
+		reverse_proxy backend:8001
+	}
+	handle {
+		reverse_proxy frontend:3000 {
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 40s
+			}
+		}
+	}
+}
+
+http://127.0.0.1:2019 {
+	respond /healthz 200
+}

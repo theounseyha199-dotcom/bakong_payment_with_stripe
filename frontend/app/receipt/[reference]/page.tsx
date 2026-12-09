@@ -10,7 +10,7 @@ export default async function Receipt({ params }: { params: Promise<{ reference:
   const { reference } = await params;
   const payment = await fetchCustomerReceipt(reference);
   if (!payment) notFound();
-  return <Card className="max-w-2xl">
+  return <Card className="mx-auto max-w-2xl rounded-[1.5rem]">
     <p lang="en" className="mb-2 text-sm font-semibold text-primary">GM Coffee</p>
     <h1 className="mb-6 font-semibold">
       {payment.status === "PAID" ? "បង្កាន់ដៃទូទាត់" : "ព័ត៌មានការទូទាត់"}

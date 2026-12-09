@@ -1,20 +1,39 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 :root {
-  --background: #f7f5ef;
+  --background: #F7F4EB;
   --foreground: #202822;
   --muted: #eeebe3;
   --border: #d8d3c8;
   --card: #fff;
-  --primary: #173d32;
+  --primary: #153B30;
   --primary-foreground: #fff;
   --coffee: #a77b50;
+  --cream: #f3dfbd;
+  --cafe-ivory: #f5eddd;
+  --sage: #d1ddcd;
+  --gold: #D29B53;
   --subtle: #515e54;
   --surface-radius: 1rem;
   --focus: #28674f;
   --surface-shadow: 0 1px 2px #20282212;
 }
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #101d18;
+  --foreground: #F7F4EB;
+  --muted: #23382e;
+  --border: #40594c;
+  --card: #192b23;
+  --cafe-ivory: #1e3027;
+  --sage: #283d32;
+  --subtle: #c0cfc4;
+  --focus: #D29B53;
+}
+[data-theme="dark"] .text-primary { color: #d5e8db; }
 @theme inline {
-  --font-sans: var(--font-inter), var(--font-kantumruy), system-ui, sans-serif;
+  --font-sans: var(--font-inter), var(--font-noto-khmer), system-ui, sans-serif;
+  --font-heading: var(--font-kantumruy), var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), var(--font-kantumruy), ui-monospace, monospace;
   --text-page: clamp(1.75rem, 1.65rem + .45vw, 2rem);
   --text-page--line-height: 1.7;
@@ -34,10 +53,16 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-coffee: var(--coffee);
+  --color-cream: var(--cream);
+  --color-cafe-ivory: var(--cafe-ivory);
+  --color-sage: var(--sage);
+  --color-gold: var(--gold);
   --color-subtle: var(--subtle);
 }
 @layer base {
+  html { scroll-padding-top: 6rem; }
   body { @apply bg-background font-sans text-base text-foreground; }
+  :where(h1, h2, h3) { @apply font-heading; }
   h1 { @apply text-page font-semibold; }
   h2 { @apply text-section font-semibold; }
   :where(button, input, select, textarea) { font-family: inherit; }

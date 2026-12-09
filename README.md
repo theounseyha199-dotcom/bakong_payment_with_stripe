@@ -204,3 +204,7 @@ The [38-requirement traceability matrix](docs/final-verification-matrix.md) maps
 ## Author
 
 **Theoun Seyha** — Full-stack Development. [GitHub profile](https://github.com/theounseyha199-dotcom).
+
+## AWS deployment preparation
+
+See the [AWS deployment runbook](docs/aws-deployment.md) for the single-instance Docker Compose plan, HTTPS, backup, rollback, and verification. The [Singapore cost proposal](docs/aws-cost-management.md) documents cost assumptions and the approval gate.

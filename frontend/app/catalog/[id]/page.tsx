@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, CreditCard, QrCode } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Notice } from "@/components/notice";
 import { ProductPhoto } from "@/components/product-photo";
+import { ProductPurchase } from "@/components/product-purchase";
 import { PageHeading } from "@/components/shop-ui";
 import type { Product } from "@/lib/api";
 import { money } from "@/lib/payment";
@@ -23,15 +26,22 @@ export default async function ProductDetails({ params }: { params: Promise<{ id:
   </>;
   const product: Product = await response.json();
   return <>
-    <PageHeading title={product.name} />
-    <Card className="grid gap-5 md:grid-cols-2">
-      <ProductPhoto name={product.name} url={product.image_url} className="aspect-[3/2] rounded-xl" sizes="(min-width: 768px) 45vw, 92vw" />
-      <div className="min-w-0 space-y-4">
-        <p>{product.description}</p>
-        <p className="amount text-2xl">{money(product.price, product.currency)} {product.currency}</p>
-        <p>{product.payment_provider === "STRIPE"
-          ? "Stripe Sandbox · Test payment — no real money will be charged." : "Bakong KHQR"}</p>
-        <Button asChild><Link href="/catalog">ទិញនៅក្នុង Menu · Shop menu</Link></Button>
+    <nav aria-label="ទីតាំងទំព័រ" className="mb-4 text-sm">
+      <Link href="/catalog" className="inline-flex min-h-11 items-center gap-2 font-medium text-primary underline-offset-4 hover:underline"><ArrowLeft aria-hidden="true" className="size-4" /> ត្រឡប់ទៅម៉ឺនុយ</Link>
+    </nav>
+    <Card className="grid gap-5 rounded-[1.75rem] p-3 sm:p-4 md:grid-cols-2 md:gap-7">
+      <ProductPhoto name={product.name} url={product.image_url} className="aspect-[4/3] rounded-[1.2rem]" sizes="(min-width: 1152px) 530px, (min-width: 768px) 45vw, 92vw" />
+      <div className="grid min-w-0 content-center justify-items-start gap-3 px-3 pb-4 md:px-4 md:py-6 lg:px-7">
+        {product.payment_provider === "STRIPE"
+          ? <Badge tone="warning" lang="en"><CreditCard aria-hidden="true" /> Stripe Sandbox · TEST MODE</Badge>
+          : <Badge lang="en"><QrCode aria-hidden="true" /> Bakong KHQR</Badge>}
+        <h1 className="wrap-anywhere font-bold text-primary">{product.name}</h1>
+        <p className="wrap-anywhere text-subtle">{product.description}</p>
+        {product.payment_provider === "STRIPE" && <p lang="en" className="text-sm text-subtle">Test payment. No real money will be charged.</p>}
+        <p className="amount w-full border-y border-border py-3 text-3xl text-primary" lang="en">
+          {money(product.price, product.currency)} <span className="text-sm">{product.currency}</span>
+        </p>
+        <ProductPurchase product={product} />
       </div>
     </Card>
   </>;

@@ -16,6 +16,14 @@ export const kantumruy = localFont({
   adjustFontFallback: false,
 });
 
+export const notoSansKhmer = localFont({
+  src: "./fonts/noto-sans-khmer.woff2",
+  variable: "--font-noto-khmer",
+  weight: "400 500",
+  display: "swap",
+  adjustFontFallback: false,
+});
+
 export const geistMono = localFont({
   src: "./fonts/geist-mono-latin.woff2",
   variable: "--font-geist-mono",

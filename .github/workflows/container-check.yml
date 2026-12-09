@@ -1,0 +1,28 @@
+name: Production container check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: docker-compose.prod.yml
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create isolated smoke configuration
+        run: python3 deployment/aws/generate-env.py smoke.example.invalid ci@example.invalid
+      - name: Build runtime images
+        run: docker compose --env-file .env.production build backend frontend
+      - name: Start database and migrate
+        run: |
+          docker compose --env-file .env.production up -d --wait postgres
+          docker compose --env-file .env.production run --rm migrate
+      - name: Start and check application
+        run: |
+          docker compose --env-file .env.production up -d --wait backend frontend
+          docker compose --env-file .env.production exec -T frontend node -e 'fetch("http://backend:8001/api/v1/products?currency=USD").then(async r => { if (!r.ok || !(await r.json()).length) process.exit(1) }).catch(() => process.exit(1))'
+          docker compose --env-file .env.production run --rm --no-deps reverse-proxy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Clean up disposable CI containers and data
+        if: always()
+        run: test ! -f .env.production || docker compose --env-file .env.production down --volumes

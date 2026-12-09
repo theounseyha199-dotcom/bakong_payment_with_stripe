@@ -45,6 +45,11 @@ async def private_cache(request, call_next):
     return response
 
 
+@app.get("/scalar", response_class=FileResponse, include_in_schema=False)
+def scalar_reference():
+    return FileResponse(root / "templates/scalar.html", media_type="text/html")
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}

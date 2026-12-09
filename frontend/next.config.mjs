@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 const backend = process.env.BAKONG_BACKEND_URL || "http://127.0.0.1:8001";
 
 export default {
+  ...(process.env.NEXT_STANDALONE === "1" ? { output: "standalone" } : {}),
   turbopack: { root: fileURLToPath(new URL(".", import.meta.url)) },
   experimental: { useTypeScriptCli: false },
   async rewrites() {
