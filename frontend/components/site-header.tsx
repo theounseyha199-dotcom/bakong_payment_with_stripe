@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Menu, Moon, ShoppingBag, Sun, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { readCart } from "@/lib/cart";
@@ -13,30 +13,34 @@ const links = [
   { path: "/history", label: "ប្រវត្តិទូទាត់" },
 ];
 
+function subscribeToTheme(update: () => void) {
+  const root = document.documentElement;
+  const observer = new MutationObserver(update);
+  observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  try {
+    if (localStorage.getItem("gm-coffee-theme") === "dark") root.dataset.theme = "dark";
+  } catch { /* The theme can still be toggled when storage is unavailable. */ }
+  return () => observer.disconnect();
+}
+
+function isDarkTheme() {
+  return document.documentElement.dataset.theme === "dark";
+}
+
 export function SiteHeader() {
   const path = usePathname();
   const [count, setCount] = useState(0);
   const [open, setOpen] = useState(false);
-  const [dark, setDark] = useState(false);
+  const dark = useSyncExternalStore(subscribeToTheme, isDarkTheme, () => false);
   useEffect(() => {
     const update = () => setCount(readCart().items.reduce((sum, item) => sum + item.quantity, 0));
     update();
     window.addEventListener("coffee-cart-change", update);
     return () => window.removeEventListener("coffee-cart-change", update);
   }, []);
-  useEffect(() => {
-    try {
-      if (localStorage.getItem("gm-coffee-theme") === "dark") {
-        document.documentElement.dataset.theme = "dark";
-        setDark(true);
-      }
-    } catch { /* The theme can still be toggled when storage is unavailable. */ }
-  }, []);
-
   function toggleTheme() {
-    const theme = dark ? "light" : "dark";
+    const theme = isDarkTheme() ? "light" : "dark";
     document.documentElement.dataset.theme = theme;
-    setDark(!dark);
     try { localStorage.setItem("gm-coffee-theme", theme); } catch { /* Keep this page's theme. */ }
   }
 
