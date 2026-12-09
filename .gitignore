@@ -1,52 +1,7 @@
-# Local secrets
-.env
-.env.*
-!.env.example
-!.env.local.example
-!.env.production.example
-*.pem
-*.key
-*.p12
-*.pfx
-
-# Python caches and virtual environments
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-htmlcov/
-
-# Frontend dependencies and build output
 node_modules/
 .next/
-out/
-dist/
-build/
 *.tsbuildinfo
 next-env.d.ts
-
-# Runtime data and diagnostics
-/uploads/
-/postgres-data/
-*.sqlite*
-*.db
-*.dump
-*.log
-logs/
-playwright-report/
-test-results/
-coverage/
-
-# Editor, OS and local tool metadata
-.idea/
-.vscode/
-.DS_Store
-Thumbs.db
-/.agents/
-/.codex/
-/.aws/
-/.gm-coffee-publication/
+.env*
+!.env.example
+!.env.local.example
