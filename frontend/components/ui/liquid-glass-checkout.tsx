@@ -153,7 +153,9 @@ export const WaterCard = React.forwardRef<WaterCardHandle, WaterCardProps>(funct
   const shadowRef = React.useRef<HTMLDivElement>(null)
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   const props = React.useRef({ flipped, level, bubbles, success, live, T })
-  props.current = { flipped, level, bubbles, success, live, T }
+  React.useLayoutEffect(() => {
+    props.current = { flipped, level, bubbles, success, live, T }
+  }, [flipped, level, bubbles, success, live, T])
   const [gl, setGl] = React.useState(true)
   const st = React.useRef({
     tilt: { x: 0, y: 0, vx: 0, vy: 0 },
@@ -572,9 +574,11 @@ function useWater(panelRef: React.RefObject<HTMLElement | null>, canvasRef: Reac
   })
   const [gl, setGl] = React.useState(true)
   const targetRef = React.useRef(getTarget)
-  targetRef.current = getTarget
-  const darkRef = React.useRef(0)
-  darkRef.current = tone === "dark" ? 1 : 0
+  const darkRef = React.useRef(tone === "dark" ? 1 : 0)
+  React.useLayoutEffect(() => {
+    targetRef.current = getTarget
+    darkRef.current = tone === "dark" ? 1 : 0
+  }, [getTarget, tone])
 
   const draw = React.useCallback(() => {
     const s = st.current
