@@ -1,0 +1,51 @@
+name: Publish verified release image
+on:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Exact CI-verified v2-migration commit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+  packages: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/v2-migration'
+    runs-on: ubuntu-latest
+    environment: registry-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.release_sha }}
+      - name: Verify CI and publish immutable image
+        shell: bash
+        env:
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_ACTOR_NAME: ${{ github.actor }}
+          STRIPE_PUBLIC_KEY: ${{ vars.STRIPE_SANDBOX_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_SHA" =~ ^[a-f0-9]{40}$ && "$RELEASE_SHA" == "$(git rev-parse HEAD)" ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$RELEASE_SHA&branch=v2-migration&status=success"             --jq '.total_count' | awk '$1 > 0 {pass=1} END {exit !pass}'
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR_NAME" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          image="ghcr.io/$owner/gm-coffee-buyer"
+          if docker buildx imagetools inspect "$image:$RELEASE_SHA" >/dev/null 2>&1; then
+            echo "Release tag already exists. Use its verified digest."
+            exit 1
+          fi
+          args=()
+          [[ "$STRIPE_PUBLIC_KEY" =~ ^pk_test_[A-Za-z0-9]+$ ]]
+          args+=(--build-arg "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=$STRIPE_PUBLIC_KEY")
+          args+=(--build-arg "SITE_ORIGIN=https://gmcoffee.theounseyha28.dev")
+          docker buildx build --platform linux/amd64 --push             --label "org.opencontainers.image.revision=$RELEASE_SHA"             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"             --metadata-file "$RUNNER_TEMP/gm-image.json" --tag "$image:$RELEASE_SHA" "${args[@]}" .
+          digest="$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/gm-image.json")"
+          printf '%s@%s from %s
+' "$image" "$digest" "$RELEASE_SHA" >> "$GITHUB_STEP_SUMMARY"

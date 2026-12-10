@@ -19,3 +19,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run test --if-present
       - run: npm run build
+      - name: Build production image without publishing
+        run: |
+          docker buildx build --platform linux/amd64 --load --build-arg SITE_ORIGIN=https://gmcoffee.theounseyha28.dev \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --metadata-file "$RUNNER_TEMP/gm-image.json" --tag "gm-coffee-ci:$GITHUB_SHA" .
+          jq -r '."containerimage.digest" // ."containerimage.config.digest" // "unavailable"' "$RUNNER_TEMP/gm-image.json" >> "$GITHUB_STEP_SUMMARY"
