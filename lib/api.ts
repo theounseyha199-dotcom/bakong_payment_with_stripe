@@ -4,7 +4,7 @@ import type { Currency, Payment } from "./payment";
 export interface Product { payment_provider: "BAKONG" | "STRIPE"; id: number; name: string; description: string; price: string; currency: Currency; image_url?: string | null; available_stock?: number }
 export interface CartLine { product_id: number; quantity: number }
 export interface Order {
-  payment_provider: "BAKONG" | "STRIPE"; id: string; order_number: string; total_amount: string; currency: Currency; status: string; fulfillment_status?: string | null;
+  payment_provider: "BAKONG" | "STRIPE"; payment_environment: string; id: string; order_number: string; total_amount: string; currency: Currency; status: string; fulfillment_status?: string | null;
   items: (CartLine & { unit_price: string; subtotal: string })[];
 }
 export interface Health {

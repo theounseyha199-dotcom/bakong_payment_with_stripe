@@ -15,6 +15,7 @@ export default async function Receipt({ params }: { params: Promise<{ reference:
     <h1 className="mb-6 font-semibold">
       {payment.status === "PAID" ? "បង្កាន់ដៃទូទាត់" : "ព័ត៌មានការទូទាត់"}
     </h1>
+    {payment.mode === "mock" && <p lang="en">Demonstration receipt · simulated payment only</p>}
     <CustomerPaymentDetails payment={payment} receiverName={payment.receiver_name} />
     {payment.items.length > 0 && <section className="mt-6 border-t border-border pt-4">
       <h2 className="display mb-2">បញ្ជីផលិតផល</h2>

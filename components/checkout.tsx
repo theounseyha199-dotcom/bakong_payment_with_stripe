@@ -68,7 +68,8 @@ export function Checkout({ id }: { id: string }) {
           </li>;
         })}</ul>
       </Card>
-      <OrderSummary amount={money(order.total_amount, order.currency)} currency={order.currency} stripe={stripe} mock={!stripe && data.health.mode === "mock"}>
+      <OrderSummary amount={money(order.total_amount, order.currency)} currency={order.currency} stripe={stripe} mock={order.payment_environment === "MOCK"}>
+        <p lang="en">Payment environment · {order.payment_environment}</p>
         {stripe ? <Button asChild variant="gold"><Link href={`/stripe/${id}`}>បន្តទៅ Stripe Test Payment <ArrowRight aria-hidden="true" /></Link></Button> : <>
           {!data.health.configured && <Notice>Bakong មិនទាន់បានកំណត់រចនាសម្ព័ន្ធគ្រប់គ្រាន់។</Notice>}
           {(!data.payment || data.payment.status === "EXPIRED") && order.status === "PENDING" &&

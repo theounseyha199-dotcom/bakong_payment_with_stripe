@@ -41,7 +41,7 @@ export default function BuyerOrders() {
             <li key={order.id}>
               <Card className="grid gap-2">
                 <Link className="break-all font-semibold underline" href={`/account/orders/${order.id}`}>
-                  {order.order_number}
+                  {order.order_number} · {order.payment_environment}
                 </Link>
                 <p>{money(order.total_amount, order.currency)} · {order.status.replaceAll("_", " ")}{order.fulfillment_status && ` · ${order.fulfillment_status.replaceAll("_", " ")}` }</p>
                 {order.status === "PAID" && order.payment_provider === "STRIPE" && <RequestRefund orderId={order.id} />}
