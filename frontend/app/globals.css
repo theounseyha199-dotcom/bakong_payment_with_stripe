@@ -314,3 +314,5 @@ html:not([data-theme="dark"]):has(.gm-poster, .gm-menu) {
   #featured-drinks { font-size: 1.25rem; }
   #featured-drinks + a { padding-inline: 0; }
 }
+
+.gm-tea { background-image: url("/coffee/gm-tea.webp"); }

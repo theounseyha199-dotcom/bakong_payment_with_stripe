@@ -6,11 +6,17 @@ import { localProductImage } from "@/lib/admin-products";
 import { CoffeePhoto } from "@/components/shop-ui";
 
 // Tile order in the four-column menu photo sheet.
-const drinks = [
+const coffee = [
   "Iced Latte", "Americano", "Cappuccino", "Honey Oat Latte",
   "Coconut Cold Brew", "Salted Caramel Latte", "Vanilla Flat White", "Hazelnut Mocha",
   "Orange Espresso", "Maple Macchiato", "Cinnamon Cortado", "Brown Sugar Shakerato",
   "Pandan Coffee", "Hot latte",
+];
+
+const tea = [
+  "Jasmine Peach Tea", "Lychee Green Tea", "Mango Matcha", "Lemongrass Lime Tea",
+  "Passion Fruit Soda", "Strawberry Milk", "Iced Palm Sugar Cocoa", "Ginger Honey Tea",
+  "Butterfly Pea Lemonade", "Watermelon Mint Cooler",
 ];
 
 export function ProductPhoto({ name, url, className, sizes }: {
@@ -28,12 +34,13 @@ export function ProductPhoto({ name, url, className, sizes }: {
         <Icon aria-hidden="true" className="h-auto w-1/4 min-w-5 max-w-16" strokeWidth={1.5} />
       </div>;
     }
-    const tile = drinks.indexOf(name);
+    const isTea = tea.includes(name);
+    const tile = (isTea ? tea : coffee).indexOf(name);
     if (tile >= 0) {
       const x = (tile % 4) * 100 / 3;
       const y = Math.floor(tile / 4) * 100 / 3;
       return <div role="img" aria-label={name} className={`relative overflow-hidden ${className}`}>
-        <div className="gm-tile" style={{ backgroundPosition: `${x}% ${y}%` }} />
+        <div className={isTea ? "gm-tile gm-tea" : "gm-tile"} style={{ backgroundPosition: `${x}% ${y}%` }} />
       </div>;
     }
     return <CoffeePhoto product={name} className={className} sizes={sizes} />;
