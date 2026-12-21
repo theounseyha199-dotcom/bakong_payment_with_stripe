@@ -87,13 +87,26 @@ export function PaymentPanel({ id }: { id: string }) {
     {!payment && !error && <LoadingRows label="កំពុងផ្ទុកការទូទាត់…" />}
     {payment && status && <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <Card className="rounded-[1.5rem] text-center">
-        <Badge lang="en"><QrCode aria-hidden="true" /> Bakong KHQR</Badge>
-        <p className="my-2 amount text-3xl">{money(payment.amount, payment.currency)} <span className="text-base">{payment.currency}</span></p>
+        {activeQr && !qrError ? (
+          <div className="khqr-ticket">
+            <div className="khqr-brand" lang="en">KHQR</div>
+            <div className="khqr-payee">
+              {health?.merchant || payment.receiver_account}
+              <strong>{money(payment.amount, payment.currency).replace(/\.00$/, "").replace(/^([៛$])/, "$1 ")}</strong>
+            </div>
+            <div className="khqr-code">
+              <Image unoptimized src={payment.qr_image_url} width={400} height={400}
+                alt="Bakong KHQR សម្រាប់ការទូទាត់នេះ" onError={() => setQrError(true)} />
+              <span aria-hidden="true">{payment.currency === "USD" ? "$" : "៛"}</span>
+            </div>
+          </div>
+        ) : <>
+          <Badge lang="en"><QrCode aria-hidden="true" /> Bakong KHQR</Badge>
+          <p className="my-2 amount text-3xl">{money(payment.amount, payment.currency)} <span className="text-base">{payment.currency}</span></p>
+        </>}
         <div role="status"><StatusBadge status={status} /></div>
         {payment.mode === "mock" && <div className="mt-3"><Badge tone="warning" lang="en">MOCK PAYMENT</Badge></div>}
         {activeQr && <>
-          {!qrError && <Image unoptimized src={payment.qr_image_url} width={400} height={400} alt="Bakong KHQR សម្រាប់ការទូទាត់នេះ"
-            className="mx-auto mt-5 h-auto w-full max-w-[22rem] rounded-xl bg-white p-2 ring-1 ring-border" onError={() => setQrError(true)} />}
           {qrError && <Notice>មិនអាចផ្ទុក KHQR។ សូមផ្ទុកទំព័រឡើងវិញ។</Notice>}
           <p className="mt-4 text-sm text-subtle">ពេលនៅសល់ <span className="tabular-nums">{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}</span></p>
         </>}

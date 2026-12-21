@@ -11,7 +11,11 @@
 <section class="panel">
 <ul id="order-items"></ul>
 <p id="merchant"></p><p id="receiver"></p><p id="amount"></p><p id="reference"></p>
-<img id="qr" alt="Dynamic KHQR" width="280" height="280" hidden>
+<div class="khqr-ticket" id="ticket" hidden>
+  <div class="khqr-brand">KHQR</div>
+  <div class="khqr-payee"><div id="payee"></div><strong id="total"></strong></div>
+  <div class="khqr-code"><img id="qr" alt="Dynamic KHQR" width="280" height="280" hidden><span id="symbol" aria-hidden="true"></span></div>
+</div>
 <p id="countdown"></p><p id="status" role="status"></p>
 <button id="verify" hidden>ផ្ទៀងផ្ទាត់ការទូទាត់</button>
 <p id="message" role="status"></p>

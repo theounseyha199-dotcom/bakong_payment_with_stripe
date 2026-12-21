@@ -13,6 +13,8 @@ function display() {
   const seconds = Math.max(0, Math.ceil((Date.parse(payment.expires_at) - Date.now()) / 1000));
   const active = payment.status === "PENDING" && seconds > 0;
   get("qr").hidden = imageFailed || !active || !config.configured || payment.mode !== config.mode;
+  get("ticket").hidden = get("qr").hidden;
+  get("merchant").hidden = get("amount").hidden = !get("qr").hidden;
   get("status").textContent = payment.status === "PENDING" && !seconds ? "EXPIRED" : payment.status;
   get("countdown").textContent = active ? `ពេលនៅសល់ ${seconds} វិនាទី` : "";
   verify.hidden = !["PENDING", "EXPIRED"].includes(payment.status) || !config.configured || payment.mode !== config.mode;
@@ -78,6 +80,9 @@ try {
   get("receiver").textContent = `គណនីទទួលប្រាក់ ${payment.receiver_account}`;
   get("amount").textContent = `${money(payment.amount, payment.currency)} ${payment.currency}`;
   get("reference").textContent = payment.payment_reference;
+  get("payee").textContent = config.merchant;
+  get("total").textContent = money(payment.amount, payment.currency).replace(/\.00$/, "").replace(/^([៛$])/, "$1 ");
+  get("symbol").textContent = payment.currency === "USD" ? "$" : "៛";
   const image = get("qr");
   image.addEventListener("error", () => {
     imageFailed = true;

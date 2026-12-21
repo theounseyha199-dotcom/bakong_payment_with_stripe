@@ -56,7 +56,7 @@ export function FeaturedDrinks() {
     }
   }
 
-  return <section aria-labelledby="featured-drinks" className="my-7 grid gap-4 sm:my-9">
+  return <section data-scroll-reveal aria-labelledby="featured-drinks" className="my-7 grid gap-4 sm:my-9">
     <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
       <h2 id="featured-drinks" className="font-heading text-page font-bold text-primary">ជម្រើសពីម៉ឺនុយកាហ្វេ</h2>
       <Link href="/catalog" className="group inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-primary hover:text-gold">
