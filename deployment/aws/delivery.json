@@ -111,7 +111,7 @@
               "Condition": {
                 "StringEquals": {
                   "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-                  "token.actions.githubusercontent.com:sub": "repo:theounseyha199-dotcom/bakong_payment_with_stripe:ref:refs/heads/production"
+                  "token.actions.githubusercontent.com:sub": "repo:theounseyha199-dotcom@290372140/bakong_payment_with_stripe@1487975483:ref:refs/heads/production"
                 }
               }
             }

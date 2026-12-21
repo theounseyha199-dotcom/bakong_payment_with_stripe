@@ -1,4 +1,13 @@
 # GM Coffee AWS deployment
+## Automatic releases for the combined app
+
+Push reviewed changes to `production` in `theounseyha199-dotcom/bakong_payment_with_stripe`. The buyer-only main branch and pull requests cannot publish this stack. Treat production write access as server deployment access.
+
+The CI workflow tests both services, builds both images on GitHub, and uses GitHub OIDC to upload a short-lived archive to private S3 storage. Systems Manager runs GM-Coffee-Release on the existing EC2 instance. The release checks the SHA, runs forward migrations, replaces the application containers, refreshes Caddy and checks the public health and home pages. A brief interruption is possible. Keep migrations compatible with the previous version. Automatic rollback restores application images only.
+
+Check GitHub Actions for the deploy job and use the SSM command ID for diagnostics. Revert a broken commit and push the revert to production. Avoid force pushes. The server requires a clean detached checkout at /opt/gm-coffee/release with its existing protected .env.production and Docker volumes. Keep secrets on the server.
+
+The gm-coffee-delivery CloudFormation stack in ap-southeast-1 uses deployment/aws/delivery.json. Changes to this stack and the root-owned /usr/local/sbin/gm-coffee-release (deployment/aws/release.sh, mode 0700) require separate administrator installation. Leave the private /opt/gm-coffee/incoming directory in place. The current frontend build uses the public GM Coffee site origin and no Stripe publishable key.
 
 **Proposed, pending explicit provisioning approval.** Singapore (`ap-southeast-1`), one Ubuntu 24.04 LTS x86-64 `t3.small`, 20 GiB encrypted gp3, an auto-assigned public IPv4 and an existing public subnet. CloudFormation resolves Canonical's AMI from SSM. The template uses standard CPU credits and IMDSv2. [Canonical Ubuntu AMI guide](https://documentation.ubuntu.com/aws/aws-how-to/instances/build-cloudformation-templates/)
 
@@ -55,7 +64,7 @@ sudo docker compose --env-file .env.production -f docker-compose.prod.yml ps
 
 Replace the example hostname and contact with actual values. The environment file is mode 0600. Use a secure private channel for authorized operators to retrieve the generated dashboard password. Use a secure file transfer or a separately approved AWS Systems Manager SecureString workflow for payment secrets. Do not send secrets in Run Command text, terminal history, logs, CI variables intended for public values, or chat. Leave Stripe configuration blank until delivery is ready. Production Compose defaults to Bakong Mock and keeps Stripe in Sandbox. In demo, set `MOCK_SCENARIO=pending` or temporarily set `paid` for a clearly marked simulation.
 
-For a 2 GiB deployment, use the manually started **Production container check** workflow before release. Prefer pulling prebuilt images tagged by source SHA and pinned by digest using `BACKEND_IMAGE` and `FRONTEND_IMAGE`, then use `up --no-build`. The workflow currently validates images and the database in GitHub Actions and requires no AWS trust or secrets. Registry publication and EC2 deployment are manual pending the choice of registry and approval. If building on EC2, build before starting runtime services and monitor memory/disk. Keep the prior approved image digests so code rollback can use the same volumes. Preserve production data and avoid schema downgrades during rollback.
+For a standalone installation outside the production pipeline, use the manually started **Production container check** workflow before release. Prefer pulling prebuilt images tagged by source SHA and pinned by digest using `BACKEND_IMAGE` and `FRONTEND_IMAGE`, then use `up --no-build`. The workflow currently validates images and the database in GitHub Actions and requires no AWS trust or secrets. The production branch uses the automatic deployment process above. If building on EC2, build before starting runtime services and monitor memory/disk. Keep the prior approved image digests so code rollback can use the same volumes. Preserve production data and avoid schema downgrades during rollback.
 
 ## Stripe public endpoint and verification
 
