@@ -1,0 +1,154 @@
+{
+  "Resources": {
+    "Releases": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "BucketName": "gm-coffee-releases-869839986784-ap-southeast-1",
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "IgnorePublicAcls": true,
+          "BlockPublicPolicy": true,
+          "RestrictPublicBuckets": true
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "Id": "ExpireBuilds",
+              "Status": "Enabled",
+              "ExpirationInDays": 1,
+              "AbortIncompleteMultipartUpload": {
+                "DaysAfterInitiation": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    "Reader": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyName": "GM-Coffee-Read-Releases",
+        "Roles": [
+          "gm-coffee-demo-SessionRole-d7j7RFKa3Ev7"
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": "s3:GetObject",
+              "Resource": "arn:aws:s3:::gm-coffee-releases-869839986784-ap-southeast-1/releases/*"
+            },
+            {
+              "Effect": "Allow",
+              "Action": "s3:GetBucketLocation",
+              "Resource": "arn:aws:s3:::gm-coffee-releases-869839986784-ap-southeast-1"
+            }
+          ]
+        }
+      }
+    },
+    "Release": {
+      "Type": "AWS::SSM::Document",
+      "Properties": {
+        "Name": "GM-Coffee-Release",
+        "DocumentType": "Command",
+        "UpdateMethod": "NewVersion",
+        "Content": {
+          "schemaVersion": "2.2",
+          "description": "Deploy the tested production commit",
+          "parameters": {
+            "sha": {
+              "type": "String",
+              "allowedPattern": "^[a-f0-9]{40}$"
+            },
+            "build": {
+              "type": "String",
+              "allowedPattern": "^[0-9]+-[0-9]+$"
+            },
+            "digest": {
+              "type": "String",
+              "allowedPattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "mainSteps": [
+            {
+              "action": "aws:downloadContent",
+              "name": "download",
+              "inputs": {
+                "sourceType": "S3",
+                "sourceInfo": "{\"path\":\"https://gm-coffee-releases-869839986784-ap-southeast-1.s3.ap-southeast-1.amazonaws.com/releases/{{ sha }}-{{ build }}.tar.gz\"}",
+                "destinationPath": "/opt/gm-coffee/incoming/"
+              }
+            },
+            {
+              "action": "aws:runShellScript",
+              "name": "deploy",
+              "inputs": {
+                "timeoutSeconds": "900",
+                "runCommand": [
+                  "/usr/local/sbin/gm-coffee-release {{ sha }} {{ build }} {{ digest }}"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "Publisher": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": "GM-Coffee-Production-Push",
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Principal": {
+                "Federated": "arn:aws:iam::869839986784:oidc-provider/token.actions.githubusercontent.com"
+              },
+              "Condition": {
+                "StringEquals": {
+                  "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                  "token.actions.githubusercontent.com:sub": "repo:theounseyha199-dotcom/bakong_payment_with_stripe:ref:refs/heads/production"
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "Release",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:PutObject",
+                    "s3:AbortMultipartUpload"
+                  ],
+                  "Resource": "arn:aws:s3:::gm-coffee-releases-869839986784-ap-southeast-1/releases/*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "ssm:SendCommand",
+                  "Resource": [
+                    "arn:aws:ssm:ap-southeast-1:869839986784:document/GM-Coffee-Release",
+                    "arn:aws:ec2:ap-southeast-1:869839986784:instance/i-0faa627e6ad7939fd"
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "ssm:GetCommandInvocation",
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}
