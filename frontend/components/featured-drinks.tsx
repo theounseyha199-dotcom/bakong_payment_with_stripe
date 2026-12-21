@@ -58,13 +58,13 @@ export function FeaturedDrinks() {
 
   return <section data-scroll-reveal aria-labelledby="featured-drinks" className="my-7 grid gap-4 sm:my-9">
     <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
-      <h2 id="featured-drinks" className="font-heading text-page font-bold text-primary">ជម្រើសពីម៉ឺនុយកាហ្វេ</h2>
+      <h2 id="featured-drinks" className="font-heading text-page font-bold text-primary">ជម្រើសពេញនិយម</h2>
       <Link href="/catalog" className="group inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-primary hover:text-gold">
-        មើលម៉ឺនុយទាំងអស់ <ArrowUpRight aria-hidden="true" className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
+        មើលទាំងអស់ <ArrowUpRight aria-hidden="true" className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
       </Link>
     </div>
     <CartFeedback message={message} success={added} />
-    <ul className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+    <ul className="gm-products grid gap-4 sm:gap-5 md:grid-cols-3">
       {drinks.map((name) => {
         const product = available?.find((item) => item.name === name)
           ?? (name === "Iced Latte" ? available?.find((item) => item.name === "Hot latte") : undefined);

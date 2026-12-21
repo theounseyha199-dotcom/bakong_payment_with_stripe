@@ -44,11 +44,11 @@ export function SiteHeader() {
     try { localStorage.setItem("gm-coffee-theme", theme); } catch { /* Keep this page's theme. */ }
   }
 
-  return <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-sm">
+  return <header className="gm-header sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-sm">
     <nav aria-label="ម៉ឺនុយមេ" className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 px-4 py-2.5 sm:gap-x-5 sm:px-6">
       <Link href="/" className="flex min-h-11 items-center gap-2 font-bold text-primary sm:gap-3" onClick={() => setOpen(false)}>
         <Image src="/images/logo.png" alt="" width={44} height={44} className="size-11 shrink-0 object-contain dark:rounded-full dark:bg-[#F7F4EB] dark:p-0.5" />
-        <span className="text-lg tracking-tight" lang="en">GM Coffee</span>
+        <span className="gm-wordmark text-lg tracking-tight" lang="en">GM Coffee</span>
       </Link>
       <div id="customer-nav" className={`${open ? "flex" : "hidden"} order-last w-full flex-wrap gap-1 pt-2 md:order-none md:flex md:w-auto md:rounded-full md:border md:border-border md:bg-card md:p-1`}>
         {links.map(({ path: href, label }) => {

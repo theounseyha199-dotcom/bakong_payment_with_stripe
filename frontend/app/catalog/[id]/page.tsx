@@ -30,7 +30,7 @@ export default async function ProductDetails({ params }: { params: Promise<{ id:
       <Link href="/catalog" className="inline-flex min-h-11 items-center gap-2 font-medium text-primary underline-offset-4 hover:underline"><ArrowLeft aria-hidden="true" className="size-4" /> ត្រឡប់ទៅម៉ឺនុយ</Link>
     </nav>
     <Card className="grid gap-5 rounded-[1.75rem] p-3 sm:p-4 md:grid-cols-2 md:gap-7">
-      <ProductPhoto name={product.name} url={product.image_url} className="aspect-[4/3] rounded-[1.2rem]" sizes="(min-width: 1152px) 530px, (min-width: 768px) 45vw, 92vw" />
+      <ProductPhoto name={product.name} url={product.image_url} className="aspect-square rounded-[1.2rem]" sizes="(min-width: 1152px) 530px, (min-width: 768px) 45vw, 92vw" />
       <div className="grid min-w-0 content-center justify-items-start gap-3 px-3 pb-4 md:px-4 md:py-6 lg:px-7">
         {product.payment_provider === "STRIPE"
           ? <Badge tone="warning" lang="en"><CreditCard aria-hidden="true" /> Stripe Sandbox · TEST MODE</Badge>

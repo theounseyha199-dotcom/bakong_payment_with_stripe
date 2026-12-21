@@ -181,7 +181,7 @@ export function ProductManager() {
         <fieldset disabled={busy} className="grid gap-3">
           {preview ? <div className="aspect-[3/2] rounded-xl bg-muted bg-contain bg-center bg-no-repeat"
             role="img" aria-label="រូបភាពសម្រាប់ផ្ទៀងផ្ទាត់មុន upload" style={{ backgroundImage: `url(${preview})` }} />
-            : <ProductPhoto name={draft.name || "GM Coffee"} url={editing === "new" ? null : editing.image_url} className="aspect-[3/2] rounded-xl" />}
+            : <ProductPhoto name={draft.name || "GM Coffee"} url={editing === "new" ? null : editing.image_url} className="aspect-square rounded-xl" />}
           <label className="grid gap-2 rounded-xl border border-dashed border-border p-3 text-base"
             onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
               event.preventDefault();

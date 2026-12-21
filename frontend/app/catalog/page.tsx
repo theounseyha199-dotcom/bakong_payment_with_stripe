@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Coffee } from "lucide-react";
+import { CoffeeSticker } from "@/components/coffee-sticker";
 import { Button } from "@/components/ui/button";
 import { StoreProductCard } from "@/components/store-product-card";
 import { CartFeedback } from "@/components/cart-feedback";
@@ -38,10 +38,10 @@ export default function Catalog() {
   }
 
   return <>
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-5 rounded-[2rem] bg-sage px-6 py-7 text-primary sm:px-9 sm:py-9">
-      <div className="grid gap-1">
-        <h1 className="flex flex-wrap items-center gap-3 text-[clamp(2rem,4vw,3rem)] leading-[1.5]"><Coffee aria-hidden="true" className="size-8" /> ម៉ឺនុយកាហ្វេ</h1>
-        <p className="text-subtle">ជ្រើសរូបិយប័ណ្ណ និងបន្ថែមផលិតផលទៅកន្ត្រក។</p>
+    <div className="gm-menu">
+      <div>
+        <h1>ម៉ឺនុយកាហ្វេ <CoffeeSticker /></h1>
+        <p>ជ្រើសរូបិយប័ណ្ណ និងបន្ថែមផលិតផលទៅកន្ត្រក។</p>
       </div>
       <div className="inline-flex gap-1 rounded-full bg-card p-1" role="group" aria-label="រូបិយប័ណ្ណ">
         {(["USD", "KHR"] as const).map((code) => <Button key={code} aria-pressed={code === currency}
@@ -55,7 +55,7 @@ export default function Catalog() {
     <div className={added || cartError ? "mb-5" : undefined}>
       <CartFeedback message={cartError || (added ? `បានបន្ថែម ${added}។` : "")} success={!!added} />
     </div>
-    {loading ? <LoadingRows label="កំពុងផ្ទុកម៉ឺនុយ…" grid /> : !error && (products.length === 0 ? <EmptyState message="មិនមានផលិតផលសម្រាប់រូបិយប័ណ្ណនេះទេ។" /> : <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    {loading ? <LoadingRows label="កំពុងផ្ទុកម៉ឺនុយ…" grid /> : !error && (products.length === 0 ? <EmptyState message="មិនមានផលិតផលសម្រាប់រូបិយប័ណ្ណនេះទេ។" /> : <ul className="gm-products grid gap-5 sm:grid-cols-2 md:grid-cols-3">
       {products.map((product) => <li key={product.id}>
         <StoreProductCard heading="h2" name={product.name} description={product.description} product={product} onAdd={() => add(product)} />
       </li>)}
