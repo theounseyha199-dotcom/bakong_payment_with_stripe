@@ -1,4 +1,5 @@
 "use client";
+import { usePaymentUpdates } from "@/lib/use-payment-updates";
 
 import Link from "next/link";
 import Script from "next/script";
@@ -22,9 +23,19 @@ type StripeJS = {
     Promise<{ error?: { type?: string; code?: string; decline_code?: string } }>;
 };
 declare global { interface Window { Stripe?: (publishableKey: string) => StripeJS | null } }
-const testKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
+const buildKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
 
 function CardForm({ secret, verify }: { secret: string; verify: () => Promise<void> }) {
+  const [testKey, setTestKey] = useState<string | null>(buildKey || null);
+  useEffect(() => {
+    if (buildKey) return;
+    const controller = new AbortController();
+    fetch("/api/v1/stripe/config", { signal: controller.signal })
+      .then(response => response.json())
+      .then(config => setTestKey(config.publishable_key ?? ""))
+      .catch(() => { if (!controller.signal.aborted) setTestKey(""); });
+    return () => controller.abort();
+  }, []);
   const [scriptReady, setScriptReady] = useState(false);
   const [elementReady, setElementReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -33,7 +44,7 @@ function CardForm({ secret, verify }: { secret: string; verify: () => Promise<vo
   const state = useRef<{ stripe: StripeJS; elements: Elements }>(null);
   const locked = useRef(false);
   useEffect(() => {
-    if (!scriptReady || !mount.current || !testKey.startsWith("pk_test_")) return;
+    if (!scriptReady || !mount.current || !testKey?.startsWith("pk_test_")) return;
     const stripe = window.Stripe?.(testKey);
     if (!stripe) return;
     const elements = stripe.elements({ clientSecret: secret });
@@ -42,7 +53,7 @@ function CardForm({ secret, verify }: { secret: string; verify: () => Promise<vo
     element.mount(mount.current);
     state.current = { stripe, elements };
     return () => { state.current = null; element.destroy(); };
-  }, [secret, scriptReady]);
+  }, [secret, scriptReady, testKey]);
   async function confirm() {
     if (!state.current || locked.current) return;
     locked.current = true;
@@ -62,6 +73,7 @@ function CardForm({ secret, verify }: { secret: string; verify: () => Promise<vo
     } catch { setError("មិនអាចបញ្ជាក់ស្ថានភាពឥឡូវនេះ។ សូមចុចផ្ទៀងផ្ទាត់ម្ដងទៀត។"); }
     finally { locked.current = false; setBusy(false); }
   }
+  if (testKey === null) return <p>Loading Stripe…</p>;
   if (!testKey.startsWith("pk_test_")) return <Notice>ត្រូវកំណត់ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ជា Stripe test key។</Notice>;
   return <form className="grid gap-4" onSubmit={(event) => { event.preventDefault(); void confirm(); }}>
     <Script src="https://js.stripe.com/v3/" onReady={() => setScriptReady(true)} onError={() => setError("មិនអាចផ្ទុក Stripe.js។ សូមផ្ទុកទំព័រឡើងវិញ។")} />
@@ -111,7 +123,10 @@ export function StripeCheckout({ id }: { id: string }) {
     if (locked.current) return;
     locked.current = true;
     if (!automatic) { setBusy(true); setError(""); }
-    try { setPayment(await stripePayments.verify(id)); }
+    try {
+      const updated = await stripePayments.verify(id);
+      setPayment(current => current?.status === "PAID" ? current : updated);
+    }
     catch { if (!automatic) setError("មិនអាចផ្ទៀងផ្ទាត់ឥឡូវនេះ។ សូមព្យាយាមផ្ទៀងផ្ទាត់ម្ដងទៀត។"); }
     finally { locked.current = false; if (!automatic) setBusy(false); }
   }, [id]);
@@ -136,8 +151,13 @@ export function StripeCheckout({ id }: { id: string }) {
   }, [id, verify]);
 
   const status = payment?.status;
+  const refresh = useCallback(async () => {
+    const updated = await stripePayments.get(id);
+    setPayment(current => current?.order_id === id ? updated : current);
+  }, [id]);
+  const live = usePaymentUpdates("stripe", id, payment?.order_id === id && status === "PENDING", refresh);
   useEffect(() => {
-    if (status !== "PENDING") return;
+    if (live || status !== "PENDING") return;
     let delay = 5000;
     const end = Date.now() + 90000;
     let timer: ReturnType<typeof setTimeout>;
@@ -150,7 +170,7 @@ export function StripeCheckout({ id }: { id: string }) {
     }
     timer = setTimeout(poll, delay);
     return () => { active = false; clearTimeout(timer); };
-  }, [status, verify]);
+  }, [live, status, verify]);
 
   async function start() {
     if (locked.current) return;

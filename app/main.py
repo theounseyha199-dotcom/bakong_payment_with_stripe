@@ -6,7 +6,7 @@ from app.services.image_storage import ImageUploadLimit
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
-from app.routers import admin_products, orders, payments, products, stripe_payments
+from app.routers import admin_products, orders, payment_updates, payments, products, stripe_payments
 
 root = Path(__file__).parent
 app = FastAPI(title="GM Coffee Payments", version="1.0.0")
@@ -24,6 +24,7 @@ app.add_middleware(ImageUploadLimit)
 app.mount("/static", StaticFiles(directory=root / "static"), name="static")
 app.include_router(products.uploads)
 app.include_router(stripe_payments.webhooks)
+app.include_router(payment_updates.router, prefix="/api/v1")
 for router in (products.router, orders.router, payments.router, admin_products.router, stripe_payments.router):
     app.include_router(router, prefix="/api/v1")
 

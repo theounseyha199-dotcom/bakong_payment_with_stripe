@@ -4,6 +4,7 @@ import re
 import secrets
 from fastapi import HTTPException, Request, Response, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from starlette.requests import HTTPConnection
 
 from app.core.config import settings
 
@@ -14,7 +15,7 @@ def digest(session):
     return hashlib.sha256(session.encode()).hexdigest()
 
 
-def owner(request: Request):
+def owner(request: HTTPConnection):
     session = request.cookies.get("coffee_session", "")
     if not re.fullmatch(r"[A-Za-z0-9_-]{43}", session):
         raise HTTPException(401, "checkout_session_required")

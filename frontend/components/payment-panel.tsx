@@ -1,4 +1,5 @@
 "use client";
+import { usePaymentUpdates } from "@/lib/use-payment-updates";
 import Image from "next/image";
 import Link from "next/link";
 import { QrCode } from "lucide-react";
@@ -47,7 +48,7 @@ export function PaymentPanel({ id }: { id: string }) {
     const base = health.verify_interval * 1000;
     try {
       const result = await api.verify(id, controller.signal);
-      setPayment(result);
+      setPayment(current => current?.status === "PAID" ? current : result);
       setError("");
       delay.current = base;
     } catch (reason) {
@@ -64,15 +65,22 @@ export function PaymentPanel({ id }: { id: string }) {
     }
   }, [health, id, next]);
 
+  const refresh = useCallback(async () => {
+    const updated = await api.payment(id);
+    setPayment(current => current?.payment_id === id ? updated : current);
+    setError("");
+  }, [id]);
   const sameMode = !!health?.configured && health.mode === payment?.mode;
+  const live = usePaymentUpdates("bakong", id,
+    sameMode && payment?.payment_id === id && canPoll(payment, deadline, now), refresh);
   useEffect(() => {
-    if (!payment || !sameMode || busy || !canPoll(payment, deadline, Date.now())) return;
+    if (live || !payment || !sameMode || busy || !canPoll(payment, deadline, Date.now())) return;
     if (next >= Math.min(deadline, Date.parse(payment.expires_at))) return;
     const timer = setTimeout(() => {
       if (canPoll(payment, deadline, Date.now())) void verify();
     }, Math.max(0, next - Date.now()));
     return () => clearTimeout(timer);
-  }, [payment, sameMode, busy, deadline, next, verify]);
+  }, [live, payment, sameMode, busy, deadline, next, verify]);
 
   const remaining = payment ? Math.max(0, Math.ceil((Date.parse(payment.expires_at) - now) / 1000)) : 0;
   const status = payment?.status === "PENDING" && !remaining ? "EXPIRED" : payment?.status;

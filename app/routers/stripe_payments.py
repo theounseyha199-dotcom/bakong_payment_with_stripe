@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from starlette.concurrency import run_in_threadpool
 
 from app.core.auth import admin, owner
+from app.core.config import settings
 from app.core.database import database
 from app.models import Order, StripePayment, StripeRefund
 from app.services.stripe_client import (
@@ -98,6 +99,12 @@ def payment_examples():
         "partially_refunded": {"value": {**paid, "refunded_minor": 25}},
         "fully_refunded": {"value": {**paid, "refunded_minor": 100}},
     }}}}}
+
+
+@router.get("/stripe/config")
+def public_config():
+    key = settings.stripe_publishable_key.get_secret_value()
+    return {"publishable_key": key if settings.stripe_mode == "sandbox" and key.startswith("pk_test_") else None}
 
 
 @webhooks.get("/health/stripe")
